@@ -10,6 +10,7 @@ from dataclasses import replace
 from application.ai.motion_state import detached_document
 from application.ai.trajectory_edit_spec import parse_trajectory_edit_spec
 from application.timeline_editing import ApplyTimelineEditPlan, plan_scale_time_range
+from core.models.model import RobotStateTimeline
 from core.trajectory import Trajectory
 
 from ..registry import CommandRegistry
@@ -103,8 +104,12 @@ def _repeat(ctx, start_s, end_s, additional_copies, ping_pong=False):
 def _delete(ctx, times):
     w = ctx.workspace
     candidate = detached_document(w.candidate(create=True).working_document)
-    selected = set(times)
-    frames = [frame for frame in candidate.trajectory.frames if frame.time not in selected]
+    # Match Keyframes and qpos states by the same rounded timeline key.
+    selected = {RobotStateTimeline.time_key(time) for time in times}
+    frames = [
+        frame for frame in candidate.trajectory.frames
+        if RobotStateTimeline.time_key(frame.time) not in selected
+    ]
     candidate.trajectory = Trajectory()
     for frame in frames:
         candidate.trajectory.add_frame(frame)

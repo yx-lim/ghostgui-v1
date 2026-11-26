@@ -87,6 +87,8 @@ in this repository.
 
 ### Fixed
 
+- `delete_keyframes` removes the Keyframes as well as the pose when the
+  committed time differs from the requested one below qpos precision.
 - URDF-derived models (Go2, H2, Z1) keep stable geom names and collision
   colours under MuJoCo 4, which nests some geoms in frames.
 - Clarified the difference between raw qpos trajectory CSV and named backend

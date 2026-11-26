@@ -4,11 +4,14 @@ from application.ai.motion_state import ReplaceMotionState, capture_motion_state
 from application.editor_commands import UpsertKeyframes
 from application.timeslice_service import capture_timeslice_from_committed_pose
 from application.ai.qpos_trajectory import validate_qpos_anchors
+from core.models.model import RobotStateTimeline
 
 
 def plan_keyframe_commit(document, adapter, time, *, qpos=None, phase="", selected_frame=None):
     """Build one command; all FK and validation happen on detached values."""
-    time = float(time)
+    # Store logical Keyframes at the same precision as qpos timeline keys so
+    # time lookups (delete, frames_at_time) agree on both sides.
+    time = RobotStateTimeline.time_key(time)
     if not 0 <= time <= document.timeline_duration:
         raise ValueError("Keyframe time is outside the motion duration")
     if document.qpos_timeline is None:

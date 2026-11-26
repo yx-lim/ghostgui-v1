@@ -258,6 +258,26 @@ class AgentAPIContractTests(unittest.TestCase):
         self.assertAlmostEqual(self.workspace.document().timeline_duration, 1.2)
         self.assertTrue(self.call("validate_motion")["valid"])
 
+    def test_delete_keyframes_matches_commit_time_at_qpos_precision(self):
+        # Regression: Keyframes matched by exact float equality while qpos
+        # keys are rounded to 6 decimals, so a near-equal time removed the
+        # pose but left the logical Keyframes behind.
+        self.author()
+        self.call("commit_keyframe", {"time_s": 0.3000004})
+        document = self.workspace.document()
+        self.assertTrue(document.frames_at_time(0.3))
+        self.assertIn(0.3, document.qpos_timeline.times())
+
+        self.call("delete_keyframes", {"times": [0.3]})
+        document = self.workspace.document()
+        self.assertEqual(
+            [frame for frame in document.trajectory.frames
+             if abs(frame.time - 0.3) < 1e-5],
+            [],
+        )
+        self.assertNotIn(0.3, document.qpos_timeline.times())
+        self.assertTrue(self.call("validate_motion")["valid"])
+
     def test_incompatible_model_export_and_existing_file_leave_outputs_untouched(self):
         self.call("load_model", {"model_key": "go2"})
         self.call("new_project", {"name": "quadruped", "model_key": "go2"})
