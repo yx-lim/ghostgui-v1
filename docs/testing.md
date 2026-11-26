@@ -359,6 +359,23 @@ Core dependencies have upper and lower bounds in `pyproject.toml`. CI installs
 the newest releases inside them, so the weekly run catches upstream breakage.
 Widen a bound only after the suite passes on the new release.
 
+### Releases
+
+Releases are published to GitHub Releases only. To cut one:
+
+1. Set `[project].version` in `pyproject.toml`, for example `0.2.0`.
+2. Rename the changelog's `## Unreleased` notes to `## [0.2.0] - YYYY-MM-DD`
+   and start a new empty `## Unreleased` section.
+3. Check locally with `python3 scripts/check_release.py --tag v0.2.0`, then
+   push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+`.github/workflows/release.yml` then checks that the tag, version and
+changelog agree. It runs the full CI workflow, builds the sdist and wheel,
+validates the wheel's resources, and installs it outside the checkout on
+Ubuntu and macOS for a smoke test. Only after all of that passes does it
+create the GitHub Release, with the changelog section as notes. Tags ending
+in `aN`, `bN` or `rcN` become pre-releases.
+
 ## Headless And Visual Gates
 
 The regular suite uses Qt's offscreen platform. CI additionally starts an Xvfb

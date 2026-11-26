@@ -175,6 +175,35 @@ class ArchitectureGuardrailTests(unittest.TestCase):
         ):
             self.assertIn(required, workflow)
 
+        for required in (
+            "ruff check",
+            "needs: lint",
+            "runs-on: macos-14",
+            "workflow_call:",
+            "schedule:",
+        ):
+            self.assertIn(required, workflow)
+
+    def test_release_workflow_gates_github_release_on_ci_and_smoke(self):
+        workflow = (
+            PROJECT_ROOT / ".github" / "workflows" / "release.yml"
+        ).read_text(encoding="utf-8")
+
+        for required in (
+            'tags:\n      - "v*"',
+            "scripts/check_release.py",
+            "uses: ./.github/workflows/ci.yml",
+            "needs: ci",
+            "scripts/check_wheel.py --require-resources",
+            "scripts/smoke_installed_package.py",
+            "needs: smoke-installed",
+            "gh release create",
+        ):
+            self.assertIn(required, workflow)
+        # Releases go to GitHub only; publishing to PyPI is a separate decision.
+        for publisher in ("pypi-publish", "twine", "id-token: write"):
+            self.assertNotIn(publisher, workflow)
+
 
 if __name__ == "__main__":
     unittest.main()

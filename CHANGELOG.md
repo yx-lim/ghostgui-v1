@@ -62,6 +62,10 @@ in this repository.
 
 ### Changed
 
+- Core dependencies are bounded to tested major versions; CI gains a ruff lint
+  gate, a macOS job, a weekly scheduled run and Dependabot for Actions.
+- Tag-triggered release workflow: checks tag/version/changelog, reuses CI,
+  smoke-tests the built wheel on Ubuntu and macOS and creates a GitHub Release.
 - Timeline navigation, save and export no longer insert qpos Keyframes.
 - Commit Keyframe and automatic time advance form one reversible history action.
 - Generated playback/export rejects stale motion; generation uses detached
@@ -83,6 +87,8 @@ in this repository.
 
 ### Fixed
 
+- URDF-derived models (Go2, H2, Z1) keep stable geom names and collision
+  colours under MuJoCo 4, which nests some geoms in frames.
 - Clarified the difference between raw qpos trajectory CSV and named backend
   CSV output.
 - Clarified where imported model sources and generated runtime caches are
