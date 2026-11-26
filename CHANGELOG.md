@@ -87,6 +87,8 @@ in this repository.
 
 ### Fixed
 
+- Headless `--approval review` explains that it is a dry run, and how to keep
+  results, in the pending Accept result and the save and export refusals.
 - An attached `ghostgui-mcp` reconnects on the next tool call after the GUI
   re-enables external agent control, instead of staying disconnected.
 - `ghostgui-mcp --attach` ignores and removes discovery files left by a

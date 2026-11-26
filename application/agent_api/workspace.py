@@ -65,6 +65,14 @@ class Workspace(Protocol):
     def export_trajectory(self, format, file_name, dt=0.02, source="auto", motion_speed=None): ...
 
 
+HEADLESS_REVIEW_HINT = (
+    "Headless review mode is a dry run: nothing here can approve the candidate, "
+    "so it cannot be saved or exported. Inspect, validate and render it, then "
+    "discard it. To keep results, restart ghostgui-mcp with --approval auto_accept, "
+    "or attach to the GUI (--attach required) and Accept there."
+)
+
+
 class HeadlessWorkspace:
     def __init__(self, projects_dir, *, output_dir=None, model="g1", models=None,
                  approval="review", allow_user_override=False, max_samples=10001):
@@ -161,9 +169,15 @@ class HeadlessWorkspace:
         self.__dict__.update(replacement.__dict__)
         return self.status()
 
+    def _open_candidate_message(self, action):
+        message = f"accept or discard the candidate before {action} committed motion"
+        if self.approval == "review":
+            message += ". " + HEADLESS_REVIEW_HINT
+        return message
+
     def save_project(self):
         if self._session is not None and self._session.has_changes:
-            raise ValueError("accept or discard the candidate before saving committed motion")
+            raise ValueError(self._open_candidate_message("saving"))
         if self.project is None:
             raise ValueError("create or open a project before saving")
         payload = merge_workspace_payload(self.workspace_payload, {
@@ -310,7 +324,7 @@ class HeadlessWorkspace:
     def accept_candidate(self, *, user_approved=False):
         session = self._preflight_accept()
         if self.approval == "review" and not user_approved:
-            return {"status": "pending_user_review"}
+            return {"status": "pending_user_review", "message": HEADLESS_REVIEW_HINT}
         before = (capture_motion_state(self.committed), self.metadata_store.snapshot())
         session.accept(self.controller, commit_checkpoint=lambda: self.history.record(
             "Accept agent candidate", before=before,
@@ -333,7 +347,7 @@ class HeadlessWorkspace:
 
     def export_trajectory(self, format, file_name, dt=0.02, source="auto", motion_speed=None):
         if self._session is not None:
-            raise ValueError("accept the candidate before exporting committed motion")
+            raise ValueError(self._open_candidate_message("exporting"))
         root = self.output_dir or (self.project.root_dir / "exports" if self.project else None)
         if root is None:
             raise ValueError("create a project or configure an output directory")

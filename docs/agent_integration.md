@@ -211,8 +211,12 @@ initialization instructions. An established GUI connection never falls back
 to headless after a disconnect. See GUI attachment below.
 
 The default `--approval review` leaves `accept_candidate` pending user review.
-Headless mode has no external approval interface; unattended headless clients
-must be launched explicitly with `--approval auto_accept`. The tool schema
+Headless mode has no approval interface, so headless `review` is a dry run: a
+client can author, validate and render a candidate, but cannot save or export
+it, and must discard it to save other work. The pending result and the save
+and export refusals say so. Clients that should keep their results must be
+launched with `--approval auto_accept`, or attach to the GUI, where the user
+accepts the Orange preview. The tool schema
 cannot change this policy or provide user approval. `auto_accept_and_export`
 also permits acceptance, but the client must still explicitly export and check
 the resulting paths; the server has no autonomous orchestration loop.
@@ -230,8 +234,9 @@ claude mcp add --transport stdio --scope project ghostgui -- ghostgui-mcp --proj
 This writes project-scoped configuration. Ensure Claude Code inherits a PATH
 containing `ghostgui-mcp`; otherwise set its command to your environment's
 absolute executable path locally. No personal paths or credentials belong in
-shared configuration. Use `review` instead of `auto_accept` to stage candidates
-without authorizing acceptance. A project configuration alone does not fund or
+shared configuration. For a headless trial run that cannot change saved projects
+or write exports, use `review` instead of `auto_accept`. To stage candidates
+for a person to approve, attach to the GUI instead. A project configuration alone does not fund or
 run Claude. The local MCP transport tests use no model calls.
 
 ### Resources, Prompt, And Images
