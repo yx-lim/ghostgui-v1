@@ -2992,6 +2992,7 @@ class RobotViewerTimelineTests(unittest.TestCase):
             project = self.window.create_project_at(project_root, "dirty_test")
             self.assertFalse(self.window.project_dirty)
             self.assertFalse(self.window.windowTitle().endswith("*"))
+            self.assertEqual(self.window.windowTitle(), "GhostGUI — dirty_test")
 
             self.window.controls.frame_box.setCurrentText("left_hand")
             self.window.controls.set_position_values(

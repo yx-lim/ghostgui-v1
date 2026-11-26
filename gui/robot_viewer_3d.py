@@ -1354,7 +1354,7 @@ class RobotViewer3D(QWidget):
         if self.last_valid_target_position is not None:
             detail = self._last_ik_status or "Preview pose updated"
             self.status_label.setText(
-                f"{detail}; ready to Plan, Accept, or Cancel"
+                f"{detail}; ready to run Preview Path or Commit Keyframe"
             )
 
     def _on_transform_cancel_requested(self):

@@ -116,6 +116,9 @@ MAX_HISTORY_DEPTH = 100
 MAX_TIMELINE_DURATION = 120.0
 
 
+
+APP_TITLE = "GhostGUI"
+
 class RobotGuiMainWindow(QMainWindow):
     @property
     def trajectory(self):
@@ -139,7 +142,7 @@ class RobotGuiMainWindow(QMainWindow):
         if app is not None:
             ensure_application_theme(app)
 
-        self.setWindowTitle("GhostGui")
+        self.setWindowTitle(APP_TITLE)
         self.ui_settings = QSettings(
             str(ghostgui_config_dir() / UI_SETTINGS_FILENAME),
             QSettings.Format.IniFormat,
@@ -242,7 +245,7 @@ class RobotGuiMainWindow(QMainWindow):
                     )
         if self.robot_model_3d is not None:
             self.setWindowTitle(
-                f"GhostGui — {self.robot_model_3d.model_name}"
+                f"{APP_TITLE} — {self.robot_model_3d.model_name}"
             )
         self.document.model_key = self.model_key
 
@@ -1416,11 +1419,11 @@ class RobotGuiMainWindow(QMainWindow):
         return f"before_{clean or 'transition'}"
 
     def update_project_chrome(self):
-        title = "GhostGui"
+        title = APP_TITLE
         if self.current_project is not None:
-            title = f"{title} - {self.current_project.project_name}"
+            title = f"{title} — {self.current_project.project_name}"
         elif self.robot_model_3d is not None:
-            title = f"{title} - {self.robot_model_3d.model_name}"
+            title = f"{title} — {self.robot_model_3d.model_name}"
         if self.project_dirty:
             title = f"{title} *"
         self.setWindowTitle(title)
@@ -4063,8 +4066,8 @@ class RobotGuiMainWindow(QMainWindow):
         if self.external_agent_blocks("editing committed motion"):
             return False
         if len(self.trajectory.frames) == 0:
-            self.show_status_message("Trajectory is empty. Add keyframes first.")
-            return
+            self.show_status_message("Trajectory is empty. Add Keyframes first.")
+            return False
 
         previous_settings_tracking = bool(getattr(self.viewer_3d, "_track_generation_settings", False))
         try:
@@ -4085,7 +4088,7 @@ class RobotGuiMainWindow(QMainWindow):
             self.show_status_message(
                 f"Could not generate trajectory: {error}"
             )
-            return
+            return False
         self.viewer_3d.load_backend_states(result.result_states)
         self.viewer_3d._track_generation_settings = True
         self.viewer_3d.mark_generated_current()
@@ -4096,6 +4099,7 @@ class RobotGuiMainWindow(QMainWindow):
             if collision_status else result.status_text
         )
         self.record_history_action("Generate trajectory")
+        return True
 
     def regenerate_mujoco_playback_cache(self):
         """Recreate the disposable viewer CSV from the current solved states."""

@@ -89,6 +89,8 @@ in this repository.
 
 ### Fixed
 
+- Window title is spelled "GhostGUI" with one separator style; the preview
+  status names Preview Path and Commit Keyframe instead of "Plan, Accept".
 - Headless `--approval review` explains that it is a dry run, and how to keep
   results, in the pending Accept result and the save and export refusals.
 - An attached `ghostgui-mcp` reconnects on the next tool call after the GUI
