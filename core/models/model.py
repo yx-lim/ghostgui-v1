@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -926,9 +927,12 @@ class RobotStateTimeline:
         if existing is not None:
             return existing.copy()
 
+        # Neighbours by binary search. ``states`` is reassigned and mutated
+        # directly by several services, so the sorted keys are not cached.
         times = sorted(self.states)
-        lower = max((value for value in times if value < key), default=None)
-        upper = min((value for value in times if value > key), default=None)
+        index = bisect.bisect_left(times, key)  # key itself is absent here
+        lower = times[index - 1] if index > 0 else None
+        upper = times[index] if index < len(times) else None
         if lower is not None and upper is not None:
             fraction = (key - lower) / (upper - lower)
             qpos = self._interpolate(self.states[lower], self.states[upper], fraction)
