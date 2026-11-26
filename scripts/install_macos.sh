@@ -3,6 +3,24 @@ set -e
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# Optional extras: --with-ai (Claude/Gemini Motion Assistant and command bar),
+# --with-agent (ghostgui-mcp server). Default installs only the core app.
+EXTRAS=()
+for argument in "$@"; do
+    case "$argument" in
+    --with-ai) EXTRAS+=("ai") ;;
+    --with-agent) EXTRAS+=("agent") ;;
+    *)
+        echo "Unknown option: $argument (expected --with-ai and/or --with-agent)"
+        exit 2
+        ;;
+    esac
+done
+PACKAGE_SPEC="."
+if [ "${#EXTRAS[@]}" -gt 0 ]; then
+    PACKAGE_SPEC=".[$(IFS=,; echo "${EXTRAS[*]}")]"
+fi
+
 HOST_ARCH="$(uname -m)"
 NATIVE_ARCH="$HOST_ARCH"
 if [ "$(sysctl -in hw.optional.arm64 2>/dev/null || true)" = "1" ]; then
@@ -73,6 +91,14 @@ if [ "$HOST_ARCH" != "$NATIVE_ARCH" ]; then
 fi
 echo "Using Python: $PYTHON_BIN ($("$PYTHON_BIN" --version), $PYTHON_ARCH)"
 
+case "$PWD" in
+"$HOME/Desktop"*|"$HOME/Documents"*)
+    echo "Warning: this checkout is under ~/Desktop or ~/Documents. If iCloud"
+    echo "Desktop & Documents sync is on, macOS can offload .venv files, which makes"
+    echo "imports, tests and the GUI hang. Move the checkout elsewhere (e.g. ~/dev)."
+    ;;
+esac
+
 if [ ! -d ".venv" ]; then
     echo "Creating .venv..."
     "$PYTHON_BIN" -m venv .venv
@@ -92,7 +118,7 @@ if [ "$VENV_ARCH" != "$NATIVE_ARCH" ]; then
 fi
 
 python -m pip install --upgrade pip setuptools wheel
-python -m pip install -e .
+python -m pip install -e "$PACKAGE_SPEC"
 
 if ! command -v mjpython >/dev/null 2>&1; then
     echo "mjpython was not found after installing MuJoCo."

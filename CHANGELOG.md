@@ -10,6 +10,9 @@ in this repository.
 
 ### Added
 
+- Installer options `--with-ai` / `--with-agent` (`-WithAI` / `-WithAgent` on
+  Windows) for the optional extras; the macOS installer warns about
+  iCloud-synced checkouts.
 - Claude command bar (Ctrl+K): type a request and Claude operates GhostGUI with
   your own Anthropic key through the shared command registry, with streaming
   transcript, inline confirmations, Plan first, Stop, cost meter, Orange preview

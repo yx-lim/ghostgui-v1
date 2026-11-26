@@ -3,6 +3,24 @@ set -e
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# Optional extras: --with-ai (Claude/Gemini Motion Assistant and command bar),
+# --with-agent (ghostgui-mcp server). Default installs only the core app.
+EXTRAS=()
+for argument in "$@"; do
+    case "$argument" in
+    --with-ai) EXTRAS+=("ai") ;;
+    --with-agent) EXTRAS+=("agent") ;;
+    *)
+        echo "Unknown option: $argument (expected --with-ai and/or --with-agent)"
+        exit 2
+        ;;
+    esac
+done
+PACKAGE_SPEC="."
+if [ "${#EXTRAS[@]}" -gt 0 ]; then
+    PACKAGE_SPEC=".[$(IFS=,; echo "${EXTRAS[*]}")]"
+fi
+
 echo "Installing Linux system packages for GhostGUI..."
 sudo apt update
 sudo apt install -y \
@@ -26,7 +44,7 @@ fi
 source .venv/bin/activate
 
 python -m pip install --upgrade pip setuptools wheel
-python -m pip install -e .
+python -m pip install -e "$PACKAGE_SPEC"
 
 echo
 echo "GhostGUI installed successfully."

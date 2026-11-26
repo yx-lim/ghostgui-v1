@@ -1,3 +1,10 @@
+param(
+    # Claude/Gemini Motion Assistant and command bar
+    [switch]$WithAI,
+    # ghostgui-mcp server
+    [switch]$WithAgent
+)
+
 $ErrorActionPreference = "Stop"
 
 Set-Location (Join-Path $PSScriptRoot "..")
@@ -22,7 +29,12 @@ if (-not (Test-Path ".venv")) {
 . ".\.venv\Scripts\Activate.ps1"
 
 python -m pip install --upgrade pip setuptools wheel
-python -m pip install -e .
+$Extras = @()
+if ($WithAI) { $Extras += "ai" }
+if ($WithAgent) { $Extras += "agent" }
+$PackageSpec = "."
+if ($Extras.Count -gt 0) { $PackageSpec = ".[" + ($Extras -join ",") + "]" }
+python -m pip install -e $PackageSpec
 
 Write-Host ""
 Write-Host "GhostGUI installed successfully."

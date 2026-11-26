@@ -38,6 +38,14 @@ bash scripts/run_linux.sh
 The installer uses `apt` to install Python, Qt/XCB runtime libraries, and
 OpenGL/EGL libraries before creating the virtual environment.
 
+### Optional Features
+
+The installers set up the core editor only. Add `--with-ai` for the Motion
+Assistant and Claude command bar (Anthropic, Gemini and keyring SDKs), and
+`--with-agent` for the `ghostgui-mcp` server, for example
+`bash scripts/install_linux.sh --with-ai --with-agent`. On Windows, pass
+`-WithAI` and `-WithAgent` to `install_windows.ps1`.
+
 ## macOS
 
 ```bash
@@ -53,6 +61,11 @@ Silicon it prefers Homebrew Python at `/opt/homebrew/bin/python3`.
 
 MuJoCo passive-viewer subprocesses must run through `mjpython` on macOS. The
 installer verifies that command after installing the Python dependencies.
+
+Keep the checkout out of iCloud-synced folders. With iCloud Desktop & Documents
+turned on, macOS can offload files inside `.venv` to the cloud, and imports,
+tests and the GUI then hang while those files download. The installer warns
+when the checkout is under `~/Desktop` or `~/Documents`.
 
 ## Windows PowerShell
 
