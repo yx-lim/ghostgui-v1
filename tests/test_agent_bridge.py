@@ -17,7 +17,6 @@ from PySide6.QtWidgets import QApplication
 from application.agent_bridge.client import BridgeClient
 from application.agent_bridge.protocol import BridgeError, read_discovery, read_message, write_message
 from application.agent_bridge.snapshots import FrozenMotion
-from application.trajectory_export_service import motion_source_identity
 from gui.agent_bridge import QtInvoker
 from gui.main_window import RobotGuiMainWindow
 

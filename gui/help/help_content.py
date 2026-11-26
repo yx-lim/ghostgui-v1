@@ -1,7 +1,6 @@
 """Static help content for GhostGUI's in-app guide."""
 
 from dataclasses import dataclass
-from pathlib import Path
 
 from core.resources import resource_path
 

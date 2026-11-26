@@ -8,7 +8,6 @@ from typing import Any
 
 from application.editor_commands import CommandResult
 from application.project_document import ProjectDocument, ProjectDocumentSnapshot
-from core.trajectory import TargetFrame
 
 
 @dataclass(frozen=True)

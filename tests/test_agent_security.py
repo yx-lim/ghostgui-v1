@@ -11,7 +11,6 @@ from application.agent_api.cli import HeadlessExecutor, run as run_cli
 from application.agent_api.commands import build_command_catalog
 from application.agent_api.runtime import ToolRuntime
 from application.agent_api.workspace import HeadlessWorkspace
-from application.ai.agent_events import RunOutcome
 from application.ai.agent_loop import AgentLoop, LoopHooks
 from application.ai.agent_prompts import COMMAND_BAR_SYSTEM_PROMPT
 from application.ai.providers.anthropic_agent import AnthropicAgentProvider, build_stream_arguments

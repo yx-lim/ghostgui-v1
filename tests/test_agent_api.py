@@ -1,6 +1,5 @@
 """Offline contract and end-to-end coverage for the shared command runtime."""
 
-from dataclasses import replace
 import json
 import math
 from pathlib import Path
@@ -9,7 +8,6 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 
 import numpy as np
 

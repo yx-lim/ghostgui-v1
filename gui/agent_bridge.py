@@ -4,7 +4,6 @@ from dataclasses import dataclass, replace
 import base64
 from contextlib import contextmanager
 import json
-from pathlib import Path
 from threading import Event, Lock
 import time
 

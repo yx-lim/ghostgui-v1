@@ -27,7 +27,6 @@ from application.ai.semantic_tools import (
     build_semantic_tool_registry,
 )
 from application.ai.errors import ToolExecutionError, ToolValidationError
-from application.editor_commands import UpdateKeyframe
 from application.editor_controller import EditorController
 from application.project_document import ProjectDocument
 from application.timeslice_service import capture_timeslice_from_committed_pose
@@ -225,7 +224,7 @@ class SemanticToolTests(unittest.TestCase):
 
     def test_end_effector_move_is_relative_and_schema_rejects_unknown_names(self):
         _committed, session, context, motion, registry = _setup()
-        result = registry.execute(
+        registry.execute(
             "move_end_effector",
             {
                 "end_effector": "right_hand",

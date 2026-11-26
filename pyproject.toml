@@ -42,6 +42,7 @@ ai = [
     "keyring==25.7.0",
 ]
 agent = ["mcp==1.30.0"]
+dev = ["ruff==0.14.6"]
 
 [project.urls]
 Homepage = "https://github.com/yx-lim/ghostgui"
@@ -91,3 +92,12 @@ exclude = [
 "share/ghostgui/docs" = [
     "docs/*.md",
 ]
+
+[tool.ruff]
+target-version = "py310"
+extend-exclude = ["build", "wheelhouse", "review", "plots"]
+
+[tool.ruff.lint]
+# Correctness-only rules: syntax errors and pyflakes (unused or undefined
+# names). Style rules are deliberately not enforced on the existing code.
+select = ["E9", "F"]

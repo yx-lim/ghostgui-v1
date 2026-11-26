@@ -43,7 +43,6 @@ from application.trajectory_export_formats import (
     export_dsms_trajectory,
     export_mjlab_trajectory,
     mjlab_compatibility_error,
-    resample_trajectory_export,
 )
 from application.csv_io import (
     TrajectoryExport,
@@ -68,7 +67,7 @@ from core.ik import (
     format_collision_diagnostics,
     format_collision_pairs,
 )
-from core.trajectory import quat_to_rpy, rpy_to_quat
+from core.trajectory import quat_to_rpy
 from gui.file_selection import SynchronousFileSelectionStage
 from gui.viewers import ik_panels
 from gui.viewers.robot_canvas_3d import RobotCanvas3D

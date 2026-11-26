@@ -80,7 +80,6 @@ class CandidateOpsTests(unittest.TestCase):
         self.assertEqual(self.call("list_projects")["projects"], ["motion"])
         imports = self.workspace.project.root_dir / "imports"
         imports.mkdir()
-        nq = self.workspace.adapter.mj_model.nq
         home = self.workspace.adapter.home_qpos
         rows = []
         for index in range(11):

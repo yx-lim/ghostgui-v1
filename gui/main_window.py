@@ -22,7 +22,6 @@ from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
     QMainWindow,
-    QWidget,
     QTabWidget,
     QStackedWidget,
     QSizePolicy,
@@ -51,7 +50,6 @@ from application.editor_commands import (
     ReplaceTrajectoryFrames,
     UpdateKeyframe,
     UpsertKeyframe,
-    UpsertKeyframes,
 )
 from application.editor_controller import EditorController
 from application.editor_events import DocumentDirtyChanged, EditorEventBus

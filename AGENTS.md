@@ -24,6 +24,7 @@ documentation. Internal legacy identifiers do not need opportunistic renaming.
 ```bash
 python3 -m unittest discover -s tests -v
 python3 scripts/check_docs.py
+ruff check .
 ghostgui --model g1
 ```
 

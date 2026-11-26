@@ -16,7 +16,6 @@ from application.backend_interface import (
     BackendKind,
     BackendUnavailableError,
     FallbackPolicy,
-    MujocoIKBackend,
 )
 from core.ik import CollisionChecker, IKSolverSettings
 from core.math3d import (

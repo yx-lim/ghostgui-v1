@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from core.math3d import normalize_quaternion, quaternion_slerp
+from core.math3d import normalize_quaternion
 
 class GizmoInteractionState(Enum):
     NONE = auto()

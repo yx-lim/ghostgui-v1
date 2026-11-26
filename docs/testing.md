@@ -24,6 +24,13 @@ python3 scripts/check_docs.py
 python3 scripts/check_architecture.py
 ```
 
+Lint with ruff (installed by the `dev` extra, `python3 -m pip install -e '.[dev]'`).
+CI enforces syntax errors and unused or undefined names:
+
+```bash
+ruff check .
+```
+
 ## Focused Tests
 
 Use a test module while iterating:

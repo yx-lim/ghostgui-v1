@@ -12,7 +12,7 @@ from application.ai.tool_registry import _validate_schema_definition
 
 from .schema import derive_parameters, handler_description
 from .spec import (
-    AGENT_SURFACES, Affinity, CommandSpec, Effect, LEGACY_SURFACES, Origin, Surface,
+    CommandSpec, Effect, Origin, Surface,
 )
 
 

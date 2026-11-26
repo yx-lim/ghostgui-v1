@@ -6,7 +6,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from core.math3d import ANGLE_UNIT, QUATERNION_ORDER
+# Re-exported so core.robotics exposes every unit contract from one module.
+from core.math3d import ANGLE_UNIT as ANGLE_UNIT
+from core.math3d import QUATERNION_ORDER as QUATERNION_ORDER
 
 
 POSITION_UNIT = "meters"
