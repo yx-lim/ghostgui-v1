@@ -67,8 +67,9 @@ FIRST_MOTION_TUTORIAL = [
         id="preview_path",
         title="Preview Path Checks Motion",
         body=(
-            "Preview Path validates the path from the committed pose to the "
-            "orange preview. It does not save the pose by itself."
+            "Preview Path validates the motion from the previous Keyframe "
+            "through the orange preview to the next Keyframe. It does not "
+            "save the pose by itself."
         ),
         target="planPreviewButton",
         before_show="show_3d_view",

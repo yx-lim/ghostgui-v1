@@ -47,8 +47,10 @@ or scene background opacity.
 
 ## Preview Path
 
-**Preview Path** samples the transition between the committed pose and the
-orange preview. It checks finite qpos values, joint limits, and collisions at
+**Preview Path** samples the motion that Commit Keyframe would create: from the
+previous Keyframe to the orange preview and on to the next Keyframe, 40 samples
+per segment. Without neighbouring Keyframes it samples the committed pose to the
+preview. It checks finite qpos values, joint limits, and collisions at
 intermediate samples. Colliding samples remain visible as red ghosts.
 
 GhostGUI displays the temporary path ghosts even when collision warnings are

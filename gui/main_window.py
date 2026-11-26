@@ -822,7 +822,7 @@ class RobotGuiMainWindow(QMainWindow):
             "Preview Path",
             "preview",
             "planPreviewButton",
-            "Validate the path from the committed pose to the orange preview.",
+            "Validate the motion from the previous Keyframe through the orange preview to the next Keyframe.",
         )
         self.preview_action.triggered.connect(
             lambda checked=False: self.viewer_3d.plan_preview()

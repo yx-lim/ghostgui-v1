@@ -29,9 +29,10 @@ pose controls, or joint controls. It is not saved automatically.
 **Committed state** is the accepted robot pose at the active time. Keyframes,
 trajectory generation, and exports use committed states.
 
-**Preview Path** validates the transition from the committed state to the orange
-preview. It displays a ghost path, marks collision samples red, and does not
-save anything.
+**Preview Path** validates the motion that will play after Commit Keyframe:
+from the previous Keyframe, through the orange preview, to the next Keyframe.
+Without neighbouring Keyframes it checks the committed state to the preview. It
+displays a ghost path, marks collision samples red, and does not save anything.
 
 **Commit Keyframe** records the current pose at the active time and advances by
 the configured keyframe interval.
@@ -156,8 +157,8 @@ or insert time first to create enough room.
 
 ### 2. Workflow Toolbar
 
-**Preview Path** validates the transition to the orange preview without saving
-it.
+**Preview Path** validates the motion through the orange preview, between the
+neighbouring Keyframes, without saving it.
 
 **Commit Keyframe** records the current pose at the active time.
 

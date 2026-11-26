@@ -673,6 +673,53 @@ class RobotViewerTimelineTests(unittest.TestCase):
         self.assertTrue(self.viewer.canvas.show_ghosts)
         self.assertFalse(self.viewer.show_ghosts.isChecked())
 
+    def test_preview_path_spans_previous_preview_and_next_keyframe(self):
+        # Regression (review SC-3): Preview Path only checked committed ->
+        # preview at one time, not the motion that plays after Commit Keyframe.
+        home, later = self.configure_two_keyframe_motion()
+        self.viewer.set_current_time(0.5)
+        name = self.viewer.preview_state.get_joint_names()[-1]
+        self.viewer._joint_changed(
+            name, self.viewer.preview_state.get_joint_value(name) + 0.08
+        )
+        preview = self.viewer.preview_state.get_qpos()
+        self.viewer.plan_preview()
+
+        ghosts = self.viewer.ghost_trajectory
+        self.assertEqual(len(ghosts), 79)  # 40 + 40 sharing the preview pose
+        np.testing.assert_allclose(ghosts[0], home)
+        np.testing.assert_allclose(ghosts[39], preview)
+        np.testing.assert_allclose(ghosts[-1], later)
+        self.assertEqual(len(self.viewer.ghost_collision_flags), 79)
+        status = self.viewer.status_label.text()
+        self.assertIn("Keyframe t=0.00 s -> Orange preview -> Keyframe t=1.00 s", status)
+        np.testing.assert_allclose(self.viewer.state_timeline.states[0.0], home)
+        np.testing.assert_allclose(self.viewer.state_timeline.states[1.0], later)
+
+    def test_preview_path_collision_indices_map_onto_the_combined_path(self):
+        class SecondSegmentCollision:
+            def __init__(self, goal):
+                self.goal = goal
+
+            def get_collisions(self, state):
+                qpos = state.get_qpos()
+                # Only the exact far-end pose of the second segment collides.
+                if np.allclose(qpos, self.goal):
+                    return [Collision("geom_a", "geom_b", "body_a", "body_b", -0.01, "self")]
+                return []
+
+        _home, later = self.configure_two_keyframe_motion()
+        self.viewer.set_current_time(0.5)
+        name = self.viewer.preview_state.get_joint_names()[-1]
+        self.viewer._joint_changed(
+            name, self.viewer.preview_state.get_joint_value(name) + 0.08
+        )
+        self.viewer.collision_checker = SecondSegmentCollision(later)
+        self.viewer.plan_preview()
+        flags = self.viewer.ghost_collision_flags
+        self.assertEqual([index for index, flag in enumerate(flags) if flag], [78])
+        self.assertIn("at 1 of 79 samples; first at sample 78", self.viewer.status_label.text())
+
     def test_accept_preview_clears_preview_path_ghost(self):
         name = self.viewer.preview_state.get_joint_names()[-1]
         self.viewer._joint_changed(

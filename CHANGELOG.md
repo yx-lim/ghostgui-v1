@@ -65,6 +65,9 @@ in this repository.
 
 ### Changed
 
+- Preview Path validates previous Keyframe -> Orange preview -> next Keyframe,
+  the motion Commit Keyframe would create, instead of only the committed pose
+  to the preview at one time.
 - Removed the unbuilt, unreferenced C++ `backend/` sources.
 - The Motion Assistant's Claude default is `claude-opus-5-5` (was
   `claude-sonnet-5`), the model list offers Opus/Sonnet/Haiku 5.5 instead of

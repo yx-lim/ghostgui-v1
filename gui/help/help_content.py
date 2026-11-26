@@ -25,7 +25,7 @@ Use this workflow to create one editable robot motion.
 2. Select a **Target robot frame**, such as `left_hand`, or double-click the robot to choose the target to edit.
 3. Move the target with the 3D gizmo or the position/orientation sliders.
 4. The orange robot is the temporary preview. It is not saved yet.
-5. Click **Preview Path** when you want to validate the path from the committed pose to the orange preview. Collision samples remain visible as red ghosts.
+5. Click **Preview Path** when you want to validate the motion from the previous Keyframe through the orange preview to the next Keyframe. Collision samples remain visible as red ghosts.
 6. Click **Commit Keyframe** to record the preview at the active time and advance the timeline.
 7. Add another keyframe at a later time.
 8. Click **Generate** or **Generate / Simulate**.
@@ -70,7 +70,7 @@ Use the single Time slider to scrub the robot live or follow time-based playback
 
 ## Workflow Toolbar
 
-- **Preview Path** validates the path from the committed pose to the orange preview and marks collision samples with red ghosts.
+- **Preview Path** validates the motion from the previous Keyframe through the orange preview to the next Keyframe and marks collision samples with red ghosts.
 - **Commit Keyframe** records the preview at the active time.
 - **Generate** samples the saved keyframes into a robot trajectory.
 - **Play/Pause** controls the current generated or editable timeline.
@@ -107,7 +107,7 @@ The accepted robot pose at the active time. Generated trajectories and exports u
 
 ## Preview Path Button
 
-Validates the motion between the committed pose and the orange preview. It does not save the pose by itself.
+Validates the motion that will play after Commit Keyframe: from the previous Keyframe, through the orange preview, to the next Keyframe. With no neighbouring Keyframes it checks the committed pose to the preview. It does not save the pose by itself.
 
 ## Commit Keyframe Button
 

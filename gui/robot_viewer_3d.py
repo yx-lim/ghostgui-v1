@@ -1437,13 +1437,77 @@ class RobotViewer3D(QWidget):
             )
         return PreviewPathValidation(True, "Preview Path is valid."), planned
 
+    def _preview_neighbour_keyframes(self):
+        """Return ``((time, qpos) | None, (time, qpos) | None)`` around now."""
+        key = self.state_timeline.time_key(self.current_time)
+        times = self.state_timeline.times()
+        earlier = [time for time in times if time < key]
+        later = [time for time in times if time > key]
+        previous = (earlier[-1], self.state_timeline.states[earlier[-1]]) if earlier else None
+        following = (later[0], self.state_timeline.states[later[0]]) if later else None
+        return previous, following
+
+    def _build_preview_path_through_neighbours(self, goal):
+        """Validate previous Keyframe -> Orange preview -> next Keyframe.
+
+        After Commit Keyframe the motion plays from the neighbouring
+        Keyframes through the new pose, so that is the path to check. Without
+        neighbours, fall back to committed pose -> preview at this time.
+        """
+        previous, following = self._preview_neighbour_keyframes()
+        if previous is None and following is None:
+            validation, planned = self._build_validated_preview_path(
+                self.committed_state.get_qpos(), goal
+            )
+            return validation, planned, None
+        segments = []
+        if previous is not None:
+            segments.append((previous[1], goal))
+        if following is not None:
+            segments.append((goal, following[1]))
+        planned = []
+        collision_indices = []
+        blocking_indices = []
+        first = None
+        for segment_index, (start, end) in enumerate(segments):
+            validation, samples = self._build_validated_preview_path(start, end)
+            if not validation.ok:
+                return validation, [], (previous, following)
+            # Later segments start at the shared preview pose; keep it once.
+            skip = 1 if segment_index else 0
+            base = len(planned) - skip
+            planned.extend(samples[skip:])
+            for index in validation.collision_indices:
+                if index >= skip:
+                    collision_indices.append(base + index)
+            for index in validation.blocking_collision_indices:
+                if index >= skip:
+                    blocking_indices.append(base + index)
+            if first is None and validation.collision_indices:
+                first = validation
+        if first is not None:
+            names = format_collision_pairs(first.collisions)
+            details = format_collision_diagnostics(first.collisions)
+            message = (
+                f"Preview Path contains collision warnings at "
+                f"{len(collision_indices)} of {len(planned)} samples; "
+                f"first at sample {collision_indices[0]}: {names}; "
+                f"contact geometry: {details}. Red poses mark the contacts."
+            )
+            validation = PreviewPathValidation(
+                True, message, collision_indices[0], tuple(collision_indices),
+                tuple(blocking_indices), first.collisions,
+            )
+        else:
+            validation = PreviewPathValidation(True, "Preview Path is valid.")
+        return validation, planned, (previous, following)
+
     def plan_preview(self):
         if not self.preview_active:
             self.status_label.setText("No preview changes to validate.")
             return
-        start = self.committed_state.get_qpos()
         goal = self.preview_state.get_qpos()
-        validation, planned = self._build_validated_preview_path(start, goal)
+        validation, planned, neighbours = self._build_preview_path_through_neighbours(goal)
         if not validation.ok:
             self._clear_ghost_overlay(source="preview_path")
             self.status_label.setText(
@@ -1457,11 +1521,22 @@ class RobotViewer3D(QWidget):
         ]
         self.ghost_source = "preview_path"
         self._rebuild_ghosts()
-        self.status_label.setText(
-            validation.message
-            if validation.collision_indices
-            else "Preview Path is valid; no keyframe was changed."
-        )
+        if validation.collision_indices:
+            self.status_label.setText(validation.message)
+        elif neighbours is None:
+            self.status_label.setText("Preview Path is valid; no keyframe was changed.")
+        else:
+            previous, following = neighbours
+            span = " -> ".join(
+                part for part in (
+                    f"Keyframe t={previous[0]:.2f} s" if previous else "",
+                    "Orange preview",
+                    f"Keyframe t={following[0]:.2f} s" if following else "",
+                ) if part
+            )
+            self.status_label.setText(
+                f"Preview Path is valid ({span}); no keyframe was changed."
+            )
         self.history_action_finished.emit("Preview path")
 
     def accept_preview(self, *, emit_pose_finished=True):
