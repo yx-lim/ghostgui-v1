@@ -17,7 +17,7 @@ from .registry import RobotModelInfo, get_model_info
 from .assets import prepare_urdf_visual_meshes, resolve_mesh_path
 
 
-MODEL_CACHE_VERSION = 5
+MODEL_CACHE_VERSION = 6
 HOME_GROUND_CLEARANCE = 0.002
 HOME_REPAIR_SAMPLE_COUNT = 512
 
@@ -373,7 +373,7 @@ class MuJoCoRobotAdapter(RobotModel3D):
                 color = "0.16 0.19 0.24 1"
             else:
                 color = "0.28 0.32 0.38 1"
-            for geom in body.findall("geom"):
+            for geom in self._body_own_geoms(body):
                 # URDF visual meshes are group 1 and already carry the DAE
                 # material color produced by prepare_urdf_visual_meshes.
                 # Only recolor collision/fallback primitives.
@@ -381,7 +381,7 @@ class MuJoCoRobotAdapter(RobotModel3D):
                     geom.set("rgba", color)
             if body_name and "calf" in body_name:
                 geoms = [
-                    geom for geom in body.findall("geom")
+                    geom for geom in self._body_own_geoms(body)
                     if geom.get("group") != "1"
                 ]
                 if geoms:
@@ -446,9 +446,27 @@ class MuJoCoRobotAdapter(RobotModel3D):
                 geom.set("name", candidate)
                 used_names.add(candidate)
 
-        name_geoms("world", worldbody.findall("geom"))
+        name_geoms("world", MuJoCoRobotAdapter._body_own_geoms(worldbody))
         for body in worldbody.iter("body"):
-            name_geoms(body.get("name"), body.findall("geom"))
+            name_geoms(
+                body.get("name"), MuJoCoRobotAdapter._body_own_geoms(body)
+            )
+
+    @staticmethod
+    def _body_own_geoms(element):
+        """Return geoms owned by a body, including ones nested in frames.
+
+        MuJoCo 4 can save URDF-derived geoms inside ``<frame>`` elements, so
+        direct ``<geom>`` children are not the complete set. Geoms of nested
+        child bodies are excluded.
+        """
+        geoms = []
+        for child in element:
+            if child.tag == "geom":
+                geoms.append(child)
+            elif child.tag == "frame":
+                geoms.extend(MuJoCoRobotAdapter._body_own_geoms(child))
+        return geoms
 
     def _apply_registered_home(self):
         if self.model_type == "quadruped":

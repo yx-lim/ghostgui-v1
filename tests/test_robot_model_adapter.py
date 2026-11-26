@@ -111,6 +111,42 @@ class RobotModelAdapterTests(unittest.TestCase):
                     for geom_id in range(adapter.mj_model.ngeom)
                 ))
 
+    def test_urdf_runtime_naming_reaches_geoms_nested_in_frames(self):
+        # MuJoCo 4 saves some URDF-derived geoms inside <frame> elements.
+        worldbody = ET.fromstring(
+            """
+<worldbody>
+  <body name="base">
+    <geom type="box"/>
+    <frame pos="0 0 0.1">
+      <geom type="sphere"/>
+      <frame><geom type="cylinder" contype="0" conaffinity="0"/></frame>
+    </frame>
+    <body name="child"><geom type="capsule"/></body>
+  </body>
+</worldbody>
+"""
+        )
+        base = worldbody.find("body")
+        own = MuJoCoRobotAdapter._body_own_geoms(base)
+        self.assertEqual(
+            [geom.get("type") for geom in own], ["box", "sphere", "cylinder"]
+        )
+
+        MuJoCoRobotAdapter._name_anonymous_mjcf_geoms(worldbody)
+        names = [geom.get("name") for geom in worldbody.iter("geom")]
+        self.assertTrue(all(names))
+        self.assertEqual(len(names), len(set(names)))
+        self.assertEqual(
+            names,
+            [
+                "base__contact_1",
+                "base__contact_2",
+                "base__visual_1",
+                "child__contact_1",
+            ],
+        )
+
     def test_generic_mjcf_gets_names_and_humanized_labels_without_registry(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "future_robot.xml"
