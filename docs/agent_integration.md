@@ -311,8 +311,10 @@ share it, or log its contents. On POSIX, the directory and file must have owner-
 127.0.0.1 on a dynamic port, authenticates a random session token and protocol
 version, accepts one active client, and caps request/response frames. Discovery
 is removed and active credentials are revoked on Stop or normal shutdown. A
-crashed process may leave a stale file: remove that file locally after checking
-that the corresponding GUI is no longer running. Ambiguous discovery fails rather
+crashed process can leave a stale file behind. On macOS and Linux, automatic
+discovery deletes files whose GUI process is no longer running. On Windows,
+remove such a file by hand after checking that GUI has closed. Ambiguous
+discovery among running GUIs fails rather
 than selecting another open project arbitrarily.
 
 Tools mutate one worker-owned detached candidate. Immutable motion publications

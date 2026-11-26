@@ -60,10 +60,46 @@ def read_discovery(path):
     return result
 
 
+def _process_alive(pid):
+    if os.name == 'nt':
+        # os.kill(pid, 0) terminates the process on Windows; keep the file.
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _discovery_pid(path):
+    prefix = path.name.split('-', 1)[0]
+    return int(prefix) if prefix.isdigit() else None
+
+
+def remove_stale_discovery(directory=None):
+    """Delete discovery files left by GUI processes that are no longer running.
+
+    ``stop()`` removes a bridge's file, but a crash or force-quit leaves it
+    behind, which used to make automatic discovery report multiple bridges or
+    connect to a dead port. Returns the remaining discovery paths.
+    """
+    directory = discovery_directory() if directory is None else Path(directory)
+    remaining = []
+    for path in sorted(directory.glob('*.json')):
+        pid = _discovery_pid(path)
+        if pid is not None and pid != os.getpid() and not _process_alive(pid):
+            path.unlink(missing_ok=True)
+            continue
+        remaining.append(path)
+    return remaining
+
+
 def find_discovery(path=None):
     if path is not None:
         return Path(path)
-    paths = sorted(discovery_directory().glob('*.json'))
+    paths = remove_stale_discovery()
     if not paths:
         raise BridgeError('no GUI has enabled external agent control')
     if len(paths) != 1:

@@ -87,6 +87,9 @@ in this repository.
 
 ### Fixed
 
+- `ghostgui-mcp --attach` ignores and removes discovery files left by a
+  crashed GUI instead of reporting multiple bridges or connecting to a dead
+  port (macOS and Linux).
 - The agent tool-call budget is per candidate cycle and never blocks
   `get_status`, `discard_candidate` or `undo`; long MCP sessions no longer
   need a restart after 256 calls.
