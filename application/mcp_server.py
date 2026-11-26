@@ -170,13 +170,17 @@ def parser():
                         help='never: headless; required: GUI or fail; auto: GUI with announced headless fallback')
     result.add_argument('--discovery-file', type=Path, help='Select one enabled GUI bridge explicitly')
     result.add_argument('--approval', choices=['review', 'auto_accept', 'auto_accept_and_export'], default='review',
-                        help='Headless startup policy; attached GUI policy is set only in the GUI')
+                        help='Headless startup policy; attached GUI policy is set only in the GUI '
+                             '(auto_accept_and_export is a deprecated alias of auto_accept)')
     return result
 
 
 def main(argv=None):
     cli = parser()
     args = cli.parse_args(argv)
+    if args.approval == 'auto_accept_and_export':
+        print('GhostGUI MCP: --approval auto_accept_and_export is deprecated and behaves exactly '
+              'like auto_accept; call export_trajectory explicitly', file=sys.stderr)
     client = None
     try:
         if args.attach != 'never':

@@ -76,7 +76,11 @@ HEADLESS_REVIEW_HINT = (
 class HeadlessWorkspace:
     def __init__(self, projects_dir, *, output_dir=None, model="g1", models=None,
                  approval="review", allow_user_override=False, max_samples=10001):
-        if approval not in ("review", "auto_accept", "auto_accept_and_export"):
+        if approval == "auto_accept_and_export":
+            # Deprecated alias: it never exported anything by itself and
+            # behaved exactly like auto_accept. Kept so old configs still start.
+            approval = "auto_accept"
+        if approval not in ("review", "auto_accept"):
             raise ValueError("unknown approval policy")
         self.projects_dir = Path(projects_dir).expanduser().resolve()
         self.output_dir = None if output_dir is None else Path(output_dir).expanduser().resolve()

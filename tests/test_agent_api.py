@@ -83,6 +83,12 @@ class AgentAPIContractTests(unittest.TestCase):
         self.workspace.controller.execute(ReplaceMotionState(redo.target[0]))
         self.assertEqual(self.workspace.entity_values(self.workspace.committed), candidate)
 
+    def test_auto_accept_and_export_is_a_deprecated_auto_accept_alias(self):
+        workspace = HeadlessWorkspace(self.root, approval="auto_accept_and_export")
+        self.assertEqual(workspace.approval, "auto_accept")
+        with self.assertRaises(ValueError):
+            HeadlessWorkspace(self.root, approval="auto_export")
+
     def test_review_policy_requires_trusted_approval(self):
         self.workspace.approval = "review"
         before = self.workspace.identity(self.workspace.committed)

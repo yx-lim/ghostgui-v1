@@ -110,10 +110,10 @@ an authorized workflow, but protection remains blocking.
 
 Approval defaults to `review`; `accept_candidate` then reports
 `pending_user_review`. Only trusted application code can supply the user's
-approval. `auto_accept` and `auto_accept_and_export` are caller-selected policies,
-not model-selected arguments. The latter allows an automated caller to accept
-and then export; the caller still must invoke and verify the export tool before
-reporting its overall run complete. W1 supplies no autonomous run orchestrator.
+approval. `auto_accept` is a caller-selected policy, not a model-selected
+argument. It never exports by itself: the caller must invoke and verify the
+export tool before reporting its run complete. `auto_accept_and_export` is a
+deprecated alias of `auto_accept`, kept so existing configurations start.
 Accept uses the existing atomic session transaction and creates one history
 transition. Late protection changes and committed motion edits reject acceptance.
 
@@ -217,9 +217,9 @@ it, and must discard it to save other work. The pending result and the save
 and export refusals say so. Clients that should keep their results must be
 launched with `--approval auto_accept`, or attach to the GUI, where the user
 accepts the Orange preview. The tool schema
-cannot change this policy or provide user approval. `auto_accept_and_export`
-also permits acceptance, but the client must still explicitly export and check
-the resulting paths; the server has no autonomous orchestration loop.
+cannot change this policy or provide user approval. Export is always an
+explicit `export_trajectory` call; the server has no autonomous orchestration
+loop.
 
 ### Claude Code Project Setup
 

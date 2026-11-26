@@ -62,6 +62,8 @@ in this repository.
 
 ### Changed
 
+- `--approval auto_accept_and_export` is a deprecated alias of `auto_accept`;
+  it never exported by itself.
 - Core dependencies are bounded to tested major versions; CI gains a ruff lint
   gate, a macOS job, a weekly scheduled run and Dependabot for Actions.
 - Tag-triggered release workflow: checks tag/version/changelog, reuses CI,
