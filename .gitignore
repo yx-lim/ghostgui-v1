@@ -81,3 +81,8 @@ outputs/
 *.log
 MUJOCO_LOG.TXT
 /.ghostgui-ai-debug/
+
+# Working notes kept out of the repository (see AGENTS.md)
+/review/
+/plots/
+/docs/implementation_plan.md

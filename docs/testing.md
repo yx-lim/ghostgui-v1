@@ -77,8 +77,8 @@ constructing and executing the local runtime. See the
 [command catalog](agent_integration.md) for supported tools and remaining scope.
 
 Use these modules with the existing project-persistence, export/import,
-robotics-contract, and AI edit-session suites as the entry gate for the
-[implementation plan](implementation_plan.md). Report known failures and
+robotics-contract, and AI edit-session suites as the entry gate for changes
+to shared motion services. Report known failures and
 rendering skips separately from passes. Offscreen checks establish widget and
 data behavior, not real OpenGL rendering or live provider success.
 
