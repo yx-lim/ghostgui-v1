@@ -79,6 +79,30 @@ class ThemeTests(unittest.TestCase):
         self.assertIn(f"selection-background-color: {DARK_THEME.accent};", style)
         self.assertNotIn("QPushButton, QToolButton", style)
 
+    def test_disabled_primary_buttons_do_not_keep_the_accent_fill(self):
+        # Regression (review S1-3): #id accent rules outranked
+        # QPushButton:disabled, so disabled primary buttons looked enabled.
+        from PySide6.QtWidgets import QPushButton
+        for color, theme in (("#f5f5f5", LIGHT_THEME), ("#202020", DARK_THEME)):
+            for name in ("aiSubmitButton", "aiResultAcceptButton"):
+                with self.subTest(theme=color, button=name):
+                    self.set_window_lightness(color)
+                    container = QWidget()
+                    container.setStyleSheet(application_stylesheet(container))
+                    button = QPushButton("Send", container)
+                    button.setObjectName(name)
+                    button.resize(120, 32)
+                    accent = QColor(theme.accent)
+
+                    def fill():
+                        image = button.grab().toImage()
+                        return image.pixelColor(6, image.height() // 2)
+
+                    self.assertEqual(fill().name(), accent.name())
+                    button.setEnabled(False)
+                    self.assertNotEqual(fill().name(), accent.name())
+                    self.assertEqual(fill().name(), QColor(theme.panel_bg).name())
+
     def test_theme_stylesheet_does_not_override_fonts(self):
         style = application_stylesheet()
 

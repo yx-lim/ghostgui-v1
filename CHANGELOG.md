@@ -89,6 +89,8 @@ in this repository.
 
 ### Fixed
 
+- Disabled Motion Assistant Send and Accept buttons no longer keep the accent
+  fill, so they no longer look clickable.
 - Window title is spelled "GhostGUI" with one separator style; the preview
   status names Preview Path and Commit Keyframe instead of "Plan, Accept".
 - Headless `--approval review` explains that it is a dry run, and how to keep

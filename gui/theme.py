@@ -309,6 +309,14 @@ def application_stylesheet(widget: QWidget | None = None) -> str:
             background: {theme.accent};
             border-color: {theme.accent};
         }}
+        QPushButton#aiSubmitButton:disabled,
+        QPushButton#aiResultAcceptButton:disabled {{
+            /* The ID selectors above outrank QPushButton:disabled, so a
+               disabled primary button would otherwise still look enabled. */
+            color: {theme.disabled_text};
+            background: {theme.panel_bg};
+            border-color: {theme.border};
+        }}
         QPlainTextEdit#aiPromptInput {{
             min-height: 48px;
             padding: 5px;
