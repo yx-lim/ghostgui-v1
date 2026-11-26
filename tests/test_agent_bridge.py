@@ -296,6 +296,27 @@ class AgentBridgeTests(unittest.TestCase):
         self.app.processEvents()
         self.assertFalse(called)
 
+    def test_running_gui_call_reports_its_result_instead_of_a_timeout(self):
+        # Regression (audit A8): a callback already running on the GUI thread
+        # when the timeout expired still applied its change, but the agent was
+        # told the call failed.
+        invoker = QtInvoker(timeout=0.03, running_timeout=5)
+        applied = []
+
+        def slow_gui_change():
+            time.sleep(0.12)
+            applied.append(True)
+            return 'applied'
+
+        future = self.pool.submit(invoker.call, slow_gui_change, Event())
+        self.assertEqual(self.wait(future), 'applied')
+        self.assertEqual(applied, [True])
+
+        stuck = QtInvoker(timeout=0.02, running_timeout=0.03)
+        future = self.pool.submit(stuck.call, lambda: time.sleep(0.2), Event())
+        with self.assertRaisesRegex(RuntimeError, 'may still apply'):
+            self.wait(future)
+
     def test_late_protection_of_affected_content_blocks_acceptance(self):
         self.bridge.panel.override.setChecked(True)
         self.enable()

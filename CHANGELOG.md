@@ -96,6 +96,8 @@ in this repository.
 
 ### Fixed
 
+- A GUI-attached tool call that was already running when its 15 s start
+  timeout expired now reports its real result instead of a failure.
 - Disabled Motion Assistant Send and Accept buttons no longer keep the accent
   fill, so they no longer look clickable.
 - Window title is spelled "GhostGUI" with one separator style; the preview

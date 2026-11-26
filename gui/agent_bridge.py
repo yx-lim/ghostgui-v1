@@ -37,9 +37,14 @@ class CancelToken:
 class QtInvoker(QObject):
     requested = Signal(object)
 
-    def __init__(self, parent=None, timeout=15):
+    def __init__(self, parent=None, timeout=15, running_timeout=120):
         super().__init__(parent)
+        # ``timeout`` bounds the wait for the GUI thread to *start* a call.
+        # Once a callback is running it cannot be interrupted, so the caller
+        # waits up to ``running_timeout`` for its real outcome instead of
+        # reporting a failure while the change still lands.
         self.timeout = timeout
+        self.running_timeout = running_timeout
         self.closed = False
         self._pending = set()
         self._lock = Lock()
@@ -54,11 +59,24 @@ class QtInvoker(QObject):
             self._pending.add(future)
         self.requested.emit((callback, cancellation, deadline, future))
         try:
-            return future.result(timeout=self.timeout)
-        except TimeoutError:
-            cancellation.set()
-            future.cancel()
-            raise RuntimeError('GUI invocation timed out; late callback ignored') from None
+            try:
+                return future.result(timeout=self.timeout)
+            except TimeoutError:
+                if future.cancel():
+                    # Still queued: dropping it is safe and nothing changed.
+                    cancellation.set()
+                    raise RuntimeError(
+                        'GUI invocation timed out before it started; nothing was changed'
+                    ) from None
+            # The callback is already running on the GUI thread, so its effects
+            # will apply; report its actual result rather than a timeout.
+            try:
+                return future.result(timeout=self.running_timeout)
+            except TimeoutError:
+                raise RuntimeError(
+                    f'GUI call is still running after {self.timeout + self.running_timeout:g} s; '
+                    'its changes may still apply, so check get_status before retrying'
+                ) from None
         finally:
             with self._lock:
                 self._pending.discard(future)
@@ -74,7 +92,10 @@ class QtInvoker(QObject):
         try:
             result = callback()
             if cancellation.is_set() or self.closed:
-                raise RuntimeError('GUI invocation cancelled')
+                raise RuntimeError(
+                    'GUI invocation finished after cancellation was requested; '
+                    'its changes were applied'
+                )
             future.set_result(result)
         except Exception as error:
             future.set_exception(error)
