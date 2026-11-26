@@ -87,6 +87,9 @@ in this repository.
 
 ### Fixed
 
+- The agent tool-call budget is per candidate cycle and never blocks
+  `get_status`, `discard_candidate` or `undo`; long MCP sessions no longer
+  need a restart after 256 calls.
 - The MCP server keeps answering pings and cancellations while a long tool
   call (generation, rendering, GUI bridge) runs.
 - `delete_keyframes` removes the Keyframes as well as the pose when the

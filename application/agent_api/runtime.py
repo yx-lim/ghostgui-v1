@@ -18,6 +18,14 @@ class ToolOutcome:
     images: tuple = ()
 
 
+# Always callable so an agent that exhausted its budget can still inspect the
+# state and back out of a candidate. They do not consume the budget.
+RECOVERY_TOOLS = frozenset({"get_status", "discard_candidate", "undo"})
+# A successful call to one of these that leaves no open candidate ends the
+# candidate cycle and resets the per-cycle call budget.
+CYCLE_ENDING_TOOLS = frozenset({"accept_candidate", "discard_candidate"})
+
+
 class ToolRuntime:
     def __init__(self, catalog, workspace, *, max_calls=256, max_request_bytes=262144,
                  max_result_bytes=65536, cancellation_token=None):
@@ -41,9 +49,13 @@ class ToolRuntime:
             previous_identity = None
             mutation = False
             try:
-                if self.calls >= self.max_calls:
-                    raise ValueError("tool call budget exceeded")
-                self.calls += 1
+                if name not in RECOVERY_TOOLS:
+                    if self.calls >= self.max_calls:
+                        raise ValueError(
+                            "tool call budget exceeded; accept or discard the "
+                            "candidate to start a new budget"
+                        )
+                    self.calls += 1
                 self._check_cancel()
                 if not isinstance(name, str) or len(name) > 64:
                     raise ValueError("tool name must be a string of at most 64 characters")
@@ -98,6 +110,8 @@ class ToolRuntime:
                 if mutation:
                     payload["checkpoint_id"] = self.workspace.checkpoints.add(checkpoint, previous_generated)
                     self.workspace.publish_candidate(capture_motion_state(session.working_document))
+                if name in CYCLE_ENDING_TOOLS and self.workspace.candidate() is None:
+                    self.calls = 0
                 self.workspace.emit(AgentEvent("tool_finished", name, payload["revision"]))
                 return ToolOutcome(True, payload, images=images)
             except Exception as error:

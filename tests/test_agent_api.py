@@ -209,8 +209,8 @@ class AgentAPIContractTests(unittest.TestCase):
 
     def test_call_result_and_sample_budgets_and_cancellation(self):
         runtime = ToolRuntime(self.runtime.catalog, self.workspace, max_calls=1)
-        self.assertTrue(runtime.call("get_status", {}).ok)
-        self.assertFalse(runtime.call("get_status", {}).ok)
+        self.assertTrue(runtime.call("get_robot_summary", {}).ok)
+        self.assertFalse(runtime.call("get_robot_summary", {}).ok)
         runtime = ToolRuntime(self.runtime.catalog, self.workspace, max_result_bytes=1)
         self.assertFalse(runtime.call("get_robot_summary", {}).ok)
         self.author()
@@ -257,6 +257,31 @@ class AgentAPIContractTests(unittest.TestCase):
         self.call("edit_timeline", {"start_s": 0.0, "end_s": 0.6, "scale": 2.0})
         self.assertAlmostEqual(self.workspace.document().timeline_duration, 1.2)
         self.assertTrue(self.call("validate_motion")["valid"])
+
+    def test_exhausted_budget_still_allows_recovery_and_resets_per_candidate(self):
+        # Regression: the 256-call budget never reset, so a long session
+        # could no longer even discard its candidate or read its status.
+        self.author()
+        runtime = ToolRuntime(self.runtime.catalog, self.workspace, max_calls=3)
+        self.assertTrue(runtime.call("commit_keyframe", {"time_s": 0.3}).ok)
+        self.assertTrue(runtime.call("get_robot_summary", {}).ok)
+        self.assertTrue(runtime.call("get_robot_summary", {}).ok)
+        exhausted = runtime.call("commit_keyframe", {"time_s": 0.5})
+        self.assertFalse(exhausted.ok)
+        self.assertIn("discard the candidate", exhausted.payload["message"])
+        for _ in range(3):
+            self.assertTrue(runtime.call("get_status", {}).ok)
+        self.assertTrue(runtime.call("discard_candidate", {}).ok)
+        self.assertIsNone(self.workspace.candidate())
+        self.assertEqual(runtime.calls, 0)
+        # A new candidate cycle has a fresh budget, and Accept ends it too.
+        self.author()
+        self.assertTrue(runtime.call("commit_keyframe", {"time_s": 0.3}).ok)
+        self.assertTrue(runtime.call("validate_motion", {}).ok)
+        accepted = runtime.call("accept_candidate", {})
+        self.assertTrue(accepted.ok, accepted.payload)
+        self.assertIsNone(self.workspace.candidate())
+        self.assertEqual(runtime.calls, 0)
 
     def test_delete_keyframes_matches_commit_time_at_qpos_precision(self):
         # Regression: Keyframes matched by exact float equality while qpos

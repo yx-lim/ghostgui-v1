@@ -151,8 +151,11 @@ G1-specific and rejects incompatible robots before writing output. DSMS speed
 uses the explicit value or the saved project's display setting and affects
 elapsed timestamps only. See [Data Formats](data_formats.md).
 
-Default runtime bounds are 256 calls, 256 KiB request JSON, 64 KiB successful
-result JSON, 32 candidate checkpoints and 10,001 motion samples. The runtime
+Default runtime bounds are 256 calls per candidate cycle, 256 KiB request JSON, 64 KiB successful
+result JSON, 32 candidate checkpoints and 10,001 motion samples. The call
+count resets when Accept or Discard leaves no open candidate, and
+`get_status`, `discard_candidate` and `undo` never count, so an exhausted
+session can still inspect and back out of its candidate. The runtime
 serializes commands and checks cancellation around local calls; cancellation
 inside lengthy IK/generation work and responsive GUI progress remain later
 milestones. Errors are bounded summaries. There is no network listener or
