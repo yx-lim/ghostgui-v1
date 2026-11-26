@@ -31,7 +31,6 @@ PySide6 controls and 3D gizmo
 | `core/ik/` | IK tasks and collision-aware drag solving |
 | `core/trajectory/` | Keyframes, sampling, interpolation, smoothing |
 | `gui/` | Main window, sidebars, widgets, help, tutorial, 3D interaction |
-| `backend/` | Optional native robot simulation implementation |
 | `models/` | Bundled and imported model sources and assets |
 | `scripts/` | Installation, launch, and standalone viewer entry points |
 | `tests/` | Unit, contract, GUI, model, and trajectory tests |

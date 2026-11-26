@@ -65,6 +65,7 @@ in this repository.
 
 ### Changed
 
+- Removed the unbuilt, unreferenced C++ `backend/` sources.
 - The Motion Assistant's Claude default is `claude-opus-5-5` (was
   `claude-sonnet-5`), the model list offers Opus/Sonnet/Haiku 5.5 instead of
   4.x models, and the default output cap rises from 4,096 to 16,000 tokens.
