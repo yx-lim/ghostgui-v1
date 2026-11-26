@@ -341,6 +341,24 @@ The smoke gate verifies the console entry point, all registered model sources,
 theme and documentation resources, G1 compilation, visualization startup, and
 clean GUI shutdown.
 
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on pull requests, pushes to the main branches,
+a weekly schedule, and manual dispatch:
+
+- **lint**: `ruff check .`. The other jobs wait for it.
+- **test-package-visual** (Ubuntu): Python 3.10 and 3.13, plus 3.13 with the
+  `[ai,agent]` extras so SDK and MCP tests run instead of skipping. Runs the
+  guardrails and the isolated suite. On 3.13 without extras it also builds
+  and inspects the wheel, smoke-tests the installed wheel and runs the Xvfb
+  visual gate.
+- **test-macos** (Apple silicon): Python 3.13 with extras, guardrails and the
+  isolated suite.
+
+Core dependencies have upper and lower bounds in `pyproject.toml`. CI installs
+the newest releases inside them, so the weekly run catches upstream breakage.
+Widen a bound only after the suite passes on the new release.
+
 ## Headless And Visual Gates
 
 The regular suite uses Qt's offscreen platform. CI additionally starts an Xvfb

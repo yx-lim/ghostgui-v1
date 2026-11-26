@@ -1,0 +1,8 @@
+version: 2
+updates:
+  # Keep workflow actions current. Python dependency bounds are widened by
+  # hand after the weekly CI run passes on new releases.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
