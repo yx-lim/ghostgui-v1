@@ -37,7 +37,10 @@ from application.ai.schemas import (
 )
 
 
-DEFAULT_CLAUDE_MODEL = "claude-sonnet-5"
+# Matches the command bar default. Opus 5.5 always thinks (adaptive, default
+# effort medium) and rejects temperature and forced tool_choice, neither of
+# which this one-shot provider sends by default.
+DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
 DEFAULT_ANTHROPIC_CAPABILITIES = ProviderCapabilities(
     supports_tools=True,
     supports_vision=True,
@@ -47,7 +50,9 @@ DEFAULT_ANTHROPIC_CAPABILITIES = ProviderCapabilities(
     max_images_per_request=16,
     supports_temperature=True,
 )
-_DEFAULT_MAX_OUTPUT_TOKENS = 4096
+# Thinking tokens count toward max_tokens, so 4096 could truncate a plan.
+# 16000 keeps non-streaming requests well inside SDK HTTP timeouts.
+_DEFAULT_MAX_OUTPUT_TOKENS = 16000
 
 
 class AnthropicProvider:

@@ -357,7 +357,7 @@ class AISettingsDialogTests(unittest.TestCase):
         )
 
         self.assertEqual(dialog.values().provider, "anthropic")
-        self.assertEqual(dialog.values().model, "claude-sonnet-5")
+        self.assertEqual(dialog.values().model, "claude-opus-5-5")
         self.assertIn("Vision", dialog.capabilities_label.text())
 
     def test_settings_enumerates_a_new_provider_from_the_registry(self):

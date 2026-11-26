@@ -164,8 +164,8 @@ DEFAULT_PROVIDER_REGISTRY = ProviderRegistry(
             factory=_anthropic_factory,
             models=(
                 DEFAULT_CLAUDE_MODEL,
-                "claude-sonnet-4-6",
-                "claude-haiku-4-5-20251001",
+                "claude-sonnet-5-5",
+                "claude-haiku-5-5",
             ),
             capabilities=DEFAULT_ANTHROPIC_CAPABILITIES,
             credential_identifier="anthropic",

@@ -62,6 +62,9 @@ in this repository.
 
 ### Changed
 
+- The Motion Assistant's Claude default is `claude-opus-5-5` (was
+  `claude-sonnet-5`), the model list offers Opus/Sonnet/Haiku 5.5 instead of
+  4.x models, and the default output cap rises from 4,096 to 16,000 tokens.
 - `--approval auto_accept_and_export` is a deprecated alias of `auto_accept`;
   it never exported by itself.
 - Core dependencies are bounded to tested major versions; CI gains a ruff lint

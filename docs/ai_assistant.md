@@ -17,7 +17,8 @@ the current process.
 The pinned optional AI baseline is:
 
 - `google-genai==2.21.0` with `gemini-3.7-flash`;
-- `anthropic==1.4.0` with `claude-sonnet-5`;
+- `anthropic==1.4.0` with `claude-opus-5-5` (Claude Sonnet 5.5 and Haiku 5.5
+  are also listed; any served model ID can be typed in Settings);
 - `keyring==25.7.0` for secure credential storage.
 
 ## Create Or Edit Motion

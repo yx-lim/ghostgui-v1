@@ -97,6 +97,20 @@ def _request(**changes):
 
 
 class AnthropicProviderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_lists_only_current_claude_models(self):
+        # Regression: the legacy provider defaulted to claude-sonnet-5 and
+        # listed 4.x models while the command bar used the 5.5 family.
+        from application.ai.provider_registry import DEFAULT_PROVIDER_REGISTRY
+        from application.ai.providers import anthropic as module
+        registration = DEFAULT_PROVIDER_REGISTRY.get("anthropic")
+        self.assertEqual(DEFAULT_CLAUDE_MODEL, "claude-opus-5-5")
+        self.assertEqual(
+            registration.models,
+            ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"),
+        )
+        self.assertEqual(registration.default_model, registration.agent_models[0])
+        self.assertGreaterEqual(module._DEFAULT_MAX_OUTPUT_TOKENS, 16000)
+
     async def test_declares_common_claude_capabilities(self):
         provider = AnthropicProvider(client=_FakeClient(_response()))
 

@@ -86,7 +86,7 @@ class ProviderSmokeUtilityTests(unittest.TestCase):
             smoke_ai_provider._DEFAULT_MODELS,
             {
                 "gemini": "gemini-3.7-flash",
-                "anthropic": "claude-sonnet-5",
+                "anthropic": "claude-opus-5-5",
             },
         )
 
