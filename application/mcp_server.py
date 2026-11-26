@@ -180,9 +180,9 @@ def main(argv=None):
     client = None
     try:
         if args.attach != 'never':
-            from application.agent_bridge.client import BridgeClient
+            from application.agent_bridge.client import ReconnectingBridgeClient
             try:
-                client = BridgeClient(args.discovery_file)
+                client = ReconnectingBridgeClient(args.discovery_file)
             except Exception as error:
                 if args.attach == 'required':
                     cli.error(f'GUI attachment unavailable: {error}')

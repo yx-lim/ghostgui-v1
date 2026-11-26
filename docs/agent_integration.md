@@ -317,6 +317,15 @@ remove such a file by hand after checking that GUI has closed. Ambiguous
 discovery among running GUIs fails rather
 than selecting another open project arbitrarily.
 
+If the GUI stops its bridge (Stop, toggling **Allow external agent control**,
+or a restart), the in-flight tool call fails with `bridge_disconnected` and is
+not retried, because the GUI may already have run it. The next tool call
+rediscovers the bridge and reconnects, so the MCP server does not need a
+restart. The first result after a reconnect includes `bridge_reconnected` with
+the new session identity: re-read status, because the candidate and project
+may have changed. An explicit `--discovery-file` keeps pointing at the original
+file, so automatic discovery is needed to follow a new session.
+
 Tools mutate one worker-owned detached candidate. Immutable motion publications
 are decoded into separate GUI-owned preview timelines; the sampler never reads
 the worker's mutable document. A fresh generated path is published for preview

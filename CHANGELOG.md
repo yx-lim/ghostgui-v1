@@ -87,6 +87,8 @@ in this repository.
 
 ### Fixed
 
+- An attached `ghostgui-mcp` reconnects on the next tool call after the GUI
+  re-enables external agent control, instead of staying disconnected.
 - `ghostgui-mcp --attach` ignores and removes discovery files left by a
   crashed GUI instead of reporting multiple bridges or connecting to a dead
   port (macOS and Linux).

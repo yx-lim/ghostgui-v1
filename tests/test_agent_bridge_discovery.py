@@ -61,5 +61,64 @@ class StaleDiscoveryTests(unittest.TestCase):
         self.assertTrue(odd.exists())
 
 
+
+class FakeBridge:
+    def __init__(self, session_id, fail_after=None):
+        self.info = {"session_id": session_id, "workspace": "gui"}
+        self.calls = []
+        self.closed = False
+        self.fail_after = fail_after
+
+    def call(self, name, arguments):
+        if self.fail_after is not None and len(self.calls) >= self.fail_after:
+            raise protocol.BridgeError("GUI bridge disconnected")
+        self.calls.append(name)
+        return {"ok": True, "payload": {"ok": True}, "is_error": False}
+
+    def close(self):
+        self.closed = True
+
+
+class ReconnectingClientTests(unittest.TestCase):
+    def test_reconnects_on_next_call_without_resending_the_failed_one(self):
+        # Regression: toggling GUI control created a new token/port and the
+        # attached MCP server stayed disconnected until restarted.
+        from application.agent_bridge.client import ReconnectingBridgeClient
+        first = FakeBridge("s1", fail_after=1)
+        second = FakeBridge("s2")
+        connections = iter([first, second])
+        client = ReconnectingBridgeClient(connect=lambda _path: next(connections))
+        self.assertEqual(client.call("get_status", {})["payload"], {"ok": True})
+        with self.assertRaises(protocol.BridgeError):
+            client.call("commit_keyframe", {"time_s": 0.3})
+        result = client.call("get_status", {})
+        self.assertEqual(
+            result["payload"]["bridge_reconnected"], {"session_id": "s2"}
+        )
+        self.assertEqual(second.calls, ["get_status"])  # failed call not replayed
+        self.assertEqual(client.info["session_id"], "s2")
+        self.assertNotIn("bridge_reconnected", client.call("get_status", {})["payload"])
+
+    def test_unavailable_gui_reports_how_to_recover_and_retries_later(self):
+        from application.agent_bridge.client import ReconnectingBridgeClient
+        attempts = []
+
+        def connect(_path):
+            attempts.append(1)
+            if len(attempts) == 1:
+                return FakeBridge("s1", fail_after=0)
+            if len(attempts) == 2:
+                raise protocol.BridgeError("no GUI has enabled external agent control")
+            return FakeBridge("s3")
+
+        client = ReconnectingBridgeClient(connect=connect)
+        with self.assertRaises(protocol.BridgeError):
+            client.call("get_status", {})
+        with self.assertRaisesRegex(protocol.BridgeError, "Allow external agent control"):
+            client.call("get_status", {})
+        self.assertTrue(client.call("get_status", {})["ok"])
+        client.close()
+
+
 if __name__ == "__main__":
     unittest.main()
