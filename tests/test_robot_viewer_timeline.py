@@ -4014,15 +4014,19 @@ class RobotViewerTimelineTests(unittest.TestCase):
             generate.return_value.result_states = []
             generate.return_value.status_text = "Generated"
 
-            self.window.on_generate_trajectory()
+            self.assertTrue(self.window.on_generate_trajectory())
+            self.assertTrue(self.window.wait_for_generate())
 
-        generate.assert_called_once_with(
-            self.window.trajectory,
-            self.window.backend_interface,
-            smoothing=0.25,
-            export_dt=0.02,
-            state_timeline=self.viewer.state_timeline,
-        )
+        generate.assert_called_once()
+        (trajectory, backend), kwargs = generate.call_args
+        # Generate runs on the background worker with detached inputs.
+        self.assertIsNot(trajectory, self.window.trajectory)
+        self.assertEqual(trajectory.to_project_dict(), self.window.trajectory.to_project_dict())
+        self.assertIs(backend, self.window.backend_interface)
+        self.assertEqual(kwargs["smoothing"], 0.25)
+        self.assertEqual(kwargs["export_dt"], 0.02)
+        self.assertIsNot(kwargs["state_timeline"], self.viewer.state_timeline)
+        self.assertEqual(kwargs["state_timeline"].times(), self.viewer.state_timeline.times())
 
     def test_refresh_display_passes_trajectory_display_options_to_3d_view(self):
         captured = {}

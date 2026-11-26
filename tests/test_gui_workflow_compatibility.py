@@ -169,14 +169,82 @@ class GuiWorkflowCompatibilityTests(unittest.TestCase):
         self.assertEqual(editable.times, (0.0, 1.0))
         np.testing.assert_array_equal(editable.qposes, [committed, later])
 
+    def _blocking_generation(self, started, release):
+        """Fake generation that waits cooperatively on the backend token."""
+        import time as _time
+
+        def generate(trajectory, backend, **kwargs):
+            started.set()
+            token = backend.backend.cancellation_token
+            while not release.is_set():
+                token.raise_if_cancelled()
+                _time.sleep(0.005)
+            return real_generate(trajectory, backend, **kwargs)
+
+        from application import trajectory_generation
+        real_generate = trajectory_generation.generate_trajectory_status
+        return generate
+
+    def test_generate_runs_in_background_and_completes(self):
+        # Regression (review SC-2): Generate solved IK on the GUI thread.
+        from threading import Event
+        self.window.define_timeslice_from_committed_pose()
+        started, release = Event(), Event()
+        with patch("gui.main_window.trajectory_generation.generate_trajectory_status",
+                   side_effect=self._blocking_generation(started, release)):
+            self.assertTrue(self.window.on_generate_trajectory())
+            self.assertTrue(started.wait(5))
+            # The call returned while the solve is still running.
+            self.assertEqual(self.window.generate_action.text(), "Cancel Generate")
+            self.app.processEvents()
+            release.set()
+            self.assertTrue(self.window.wait_for_generate())
+        self.assertEqual(self.window.generate_action.text(), "Generate")
+        self.assertTrue(self.viewer.generated_motion_fresh())
+
+    def test_cancel_generate_leaves_motion_unchanged(self):
+        from threading import Event
+        self.window.define_timeslice_from_committed_pose()
+        before = self.window.trajectory.to_project_dict()
+        started, release = Event(), Event()
+        with patch("gui.main_window.trajectory_generation.generate_trajectory_status",
+                   side_effect=self._blocking_generation(started, release)), \
+                patch.object(self.window, "show_status_message") as status:
+            self.window.on_generate_trajectory()
+            self.assertTrue(started.wait(5))
+            self.assertFalse(self.window.on_generate_trajectory())  # second click cancels
+            self.assertTrue(self.window.wait_for_generate())
+        self.assertEqual(status.call_args.args[0], "Generate cancelled; the motion is unchanged.")
+        self.assertEqual(self.window.generate_action.text(), "Generate")
+        self.assertFalse(self.viewer.generated_motion_fresh())
+        self.assertEqual(self.window.trajectory.to_project_dict(), before)
+
+    def test_edit_during_generate_discards_the_stale_result(self):
+        from threading import Event
+        self.window.define_timeslice_from_committed_pose()
+        started, release = Event(), Event()
+        with patch("gui.main_window.trajectory_generation.generate_trajectory_status",
+                   side_effect=self._blocking_generation(started, release)), \
+                patch.object(self.window, "show_status_message") as status:
+            self.window.on_generate_trajectory()
+            self.assertTrue(started.wait(5))
+            self.viewer.state_timeline.set_state(0.3, self.viewer.committed_state.get_qpos())
+            release.set()
+            self.assertTrue(self.window.wait_for_generate())
+        self.assertIn("Motion changed during Generate", status.call_args.args[0])
+        self.assertFalse(self.viewer.generated_motion_fresh())
+
     def test_failed_generate_preserves_prior_fresh_playback_identity(self):
         self.window.define_timeslice_from_committed_pose()
         home = self.viewer.committed_state.get_qpos()
         self.viewer.set_robot_trajectory([home, home], times=(0.0, 1.0), activate_first_frame=False)
         self.assertTrue(self.viewer.generated_motion_fresh())
         with patch("gui.main_window.trajectory_generation.generate_trajectory_status",
-                   side_effect=ValueError("test generation failure")):
+                   side_effect=ValueError("test generation failure")), \
+                patch.object(self.window, "show_status_message") as status:
             self.window.on_generate_trajectory()
+            self.assertTrue(self.window.wait_for_generate())
+        self.assertIn("test generation failure", status.call_args.args[0])
         self.assertTrue(self.viewer.generated_motion_fresh())
         self.assertEqual(self.viewer._trajectory_export_snapshot().source_name, "generated trajectory")
 

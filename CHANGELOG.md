@@ -65,6 +65,8 @@ in this repository.
 
 ### Changed
 
+- Generate runs in the background and can be cancelled (the button reads
+  Cancel Generate while it runs); edits during Generate discard its result.
 - Preview Path validates previous Keyframe -> Orange preview -> next Keyframe,
   the motion Commit Keyframe would create, instead of only the committed pose
   to the preview at one time.

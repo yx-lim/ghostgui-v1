@@ -162,7 +162,10 @@ neighbouring Keyframes, without saving it.
 
 **Commit Keyframe** records the current pose at the active time.
 
-**Generate** samples the saved keyframes into a robot trajectory.
+**Generate** samples the saved keyframes into a robot trajectory. It runs in the
+background, so the window stays responsive; while it runs the button reads
+**Cancel Generate**, and clicking it stops the solve without changing the
+motion. Editing the motion during Generate discards the stale result.
 
 **Play/Pause** controls the active generated or editable timeline. **Reset**
 restores the model home pose at the active time, **Clear** clears the editable

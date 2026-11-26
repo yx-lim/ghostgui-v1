@@ -12,8 +12,10 @@ Updated project flow:
     5. Backend maps robot to each target frame
 """
 
+from copy import copy, deepcopy
 from dataclasses import replace
 from pathlib import Path
+import time
 
 import numpy as np
 
@@ -210,6 +212,7 @@ class RobotGuiMainWindow(QMainWindow):
             self.register_model_info(info)
         self.import_mesh_folder = None
         self.background_jobs = SerializedBackgroundJobs(self)
+        self._generation_handle = None
         self.file_selection_stage = SynchronousFileSelectionStage(self)
         # Compatibility name retained for existing callers and tests.
         self.model_file_selection_stage = self.file_selection_stage
@@ -844,6 +847,7 @@ class RobotGuiMainWindow(QMainWindow):
             "quickGenerateButton",
             "Generate a sampled trajectory from saved timeline states.",
         )
+        self._generate_tooltip = self.generate_action.toolTip()
         self.generate_action.triggered.connect(
             lambda checked=False: self.viewer_3d.generate_requested.emit()
         )
@@ -4063,43 +4067,103 @@ class RobotGuiMainWindow(QMainWindow):
         return True
 
     def on_generate_trajectory(self):
+        """Start Generate in the background, or cancel the running one."""
+        if self._generation_handle is not None:
+            return self.cancel_generate()
         if self.external_agent_blocks("editing committed motion"):
             return False
         if len(self.trajectory.frames) == 0:
             self.show_status_message("Trajectory is empty. Add Keyframes first.")
             return False
 
-        previous_settings_tracking = bool(getattr(self.viewer_3d, "_track_generation_settings", False))
-        try:
-            self.viewer_3d._track_generation_settings = True
-            source_identity = self.viewer_3d.current_motion_source()
-            result = trajectory_generation.generate_trajectory_status(
-                self.trajectory,
-                self.backend_interface,
-                smoothing=self.controls.corner_smoothing(),
-                export_dt=self.viewer_3d.export_dt(),
-                state_timeline=self.viewer_3d.state_timeline,
-            )
-            if source_identity != self.viewer_3d.current_motion_source():
-                raise ValueError("Motion changed during Generate; run Generate again")
-        except (RuntimeError, ValueError) as error:
-            self.viewer_3d._track_generation_settings = previous_settings_tracking
-            self.backend_interface.clear_last_solution()
+        viewer = self.viewer_3d
+        previous_settings_tracking = bool(getattr(viewer, "_track_generation_settings", False))
+        viewer._track_generation_settings = True
+        source_identity = viewer.current_motion_source()
+        # Detach the inputs on the GUI thread so later edits cannot race the
+        # worker; the source identity check below discards a stale result.
+        trajectory = deepcopy(self.trajectory)
+        timeline = copy(viewer.state_timeline)
+        timeline.states = {
+            time: qpos.copy() for time, qpos in viewer.state_timeline.states.items()
+        }
+        smoothing = self.controls.corner_smoothing()
+        export_dt = viewer.export_dt()
+        backend = self.backend_interface
+
+        def work(token):
+            backend.set_cancellation_token(token)
+            try:
+                return trajectory_generation.generate_trajectory_status(
+                    trajectory,
+                    backend,
+                    smoothing=smoothing,
+                    export_dt=export_dt,
+                    state_timeline=timeline,
+                )
+            finally:
+                backend.set_cancellation_token(None)
+
+        def finish():
+            self._generation_handle = None
+            self.generate_action.setText("Generate")
+            self.generate_action.setToolTip(self._generate_tooltip)
+
+        def failed(error):
+            finish()
+            viewer._track_generation_settings = previous_settings_tracking
+            backend.clear_last_solution()
+            self.show_status_message(f"Could not generate trajectory: {error}")
+
+        def cancelled():
+            finish()
+            viewer._track_generation_settings = previous_settings_tracking
+            backend.clear_last_solution()
+            self.show_status_message("Generate cancelled; the motion is unchanged.")
+
+        def succeeded(result):
+            if source_identity != viewer.current_motion_source():
+                failed(ValueError("Motion changed during Generate; run Generate again"))
+                return
+            finish()
+            viewer.load_backend_states(result.result_states)
+            viewer._track_generation_settings = True
+            viewer.mark_generated_current()
+            self.viewer_3d_mujoco.set_trajectory_csv(result.csv_path)
+            collision_status = viewer.robot_trajectory_collision_status()
             self.show_status_message(
-                f"Could not generate trajectory: {error}"
+                f"{result.status_text}; {collision_status}"
+                if collision_status else result.status_text
             )
-            return False
-        self.viewer_3d.load_backend_states(result.result_states)
-        self.viewer_3d._track_generation_settings = True
-        self.viewer_3d.mark_generated_current()
-        self.viewer_3d_mujoco.set_trajectory_csv(result.csv_path)
-        collision_status = self.viewer_3d.robot_trajectory_collision_status()
-        self.show_status_message(
-            f"{result.status_text}; {collision_status}"
-            if collision_status else result.status_text
+            self.record_history_action("Generate trajectory")
+
+        handle = self.background_jobs.submit_cancellable(
+            "Generate trajectory", work, succeeded, failed, cancelled
         )
-        self.record_history_action("Generate trajectory")
+        if handle is None:
+            viewer._track_generation_settings = previous_settings_tracking
+            self.show_status_message("Could not start Generate while GhostGUI is closing.")
+            return False
+        self._generation_handle = handle
+        self.generate_action.setText("Cancel Generate")
+        self.generate_action.setToolTip("Stop the running Generate; the motion stays unchanged.")
+        self.show_status_message("Generating trajectory... click Cancel Generate to stop.")
         return True
+
+    def cancel_generate(self):
+        """Request cancellation of a running Generate; returns False."""
+        if self._generation_handle is not None:
+            self._generation_handle.cancel()
+            self.show_status_message("Cancelling Generate...")
+        return False
+
+    def wait_for_generate(self, timeout=60.0):
+        """Process events until the running Generate finishes (tests, scripts)."""
+        deadline = time.monotonic() + timeout
+        while self._generation_handle is not None and time.monotonic() < deadline:
+            QApplication.processEvents()
+            time.sleep(0.005)
+        return self._generation_handle is None
 
     def regenerate_mujoco_playback_cache(self):
         """Recreate the disposable viewer CSV from the current solved states."""

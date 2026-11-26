@@ -38,5 +38,27 @@ class PythonTrajectoryBackendTests(unittest.TestCase):
         self.assertAlmostEqual(oriented["left_hip_yaw_joint"], 0.30)
 
 
+
+class CancellableSolveTests(unittest.TestCase):
+    def test_cancelled_token_stops_the_grouped_ik_loop(self):
+        from application.backend_interface import BackendInterface
+
+        class Cancelled(RuntimeError):
+            pass
+
+        class Token:
+            def raise_if_cancelled(self):
+                raise Cancelled()
+
+        backend = BackendInterface()
+        backend.set_cancellation_token(Token())
+        with self.assertRaises(Cancelled):
+            backend.grouped_fallback_backend.solve_grouped_trajectory(
+                [{"targets": {}}]
+            )
+        backend.set_cancellation_token(None)
+        self.assertIsNone(backend.grouped_fallback_backend.cancellation_token)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -72,7 +72,7 @@ Use the single Time slider to scrub the robot live or follow time-based playback
 
 - **Preview Path** validates the motion from the previous Keyframe through the orange preview to the next Keyframe and marks collision samples with red ghosts.
 - **Commit Keyframe** records the preview at the active time.
-- **Generate** samples the saved keyframes into a robot trajectory.
+- **Generate** samples the saved keyframes into a robot trajectory in the background; the button reads **Cancel Generate** while it runs. Editing during Generate discards the result, so run Generate again afterwards.
 - **Play/Pause** controls the current generated or editable timeline.
 - **Reset** returns the active time to the model home pose.
 - **Clear** clears the editable trajectory.

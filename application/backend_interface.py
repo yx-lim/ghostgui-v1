@@ -197,10 +197,19 @@ def two_link_flexion(distance, upper_len, lower_len):
 
 
 class PythonTrajectoryBackend:
+    # Set by BackendInterface.set_cancellation_token for background Generate.
+    # Any object with ``raise_if_cancelled()`` works; no Qt import is needed.
+    cancellation_token = None
+
     def __init__(self):
         self.joint_names = LAB_JOINT_NAMES
         self.default_joint_positions = DEFAULT_JOINT_POSITIONS
         self.last_solution = []
+
+    def _raise_if_cancelled(self):
+        token = self.cancellation_token
+        if token is not None:
+            token.raise_if_cancelled()
 
     def make_default_configuration(self, time=0.0):
         return PythonRobotConfiguration(
@@ -379,6 +388,7 @@ class PythonTrajectoryBackend:
         sorted_frames = sorted(trajectory.frames, key=lambda f: f.time)
 
         for frame in sorted_frames:
+            self._raise_if_cancelled()
             q = self.make_default_configuration(time=frame.time)
             active_targets[frame.frame_name] = frame
 
@@ -420,6 +430,7 @@ class PythonTrajectoryBackend:
         active_targets = {}
 
         for sample in samples:
+            self._raise_if_cancelled()
             targets = sample["targets"]
             active_targets.update(targets)
             pelvis_target = None
@@ -756,6 +767,7 @@ class MujocoIKBackend(PythonTrajectoryBackend):
         active_targets = {}
 
         for sample in samples:
+            self._raise_if_cancelled()
             targets = sample["targets"]
             active_targets.update(targets)
             posture_reference = sample.get("qpos_reference")
@@ -986,6 +998,16 @@ class BackendInterface:
         if backend is self.grouped_fallback_backend:
             return self.grouped_fallback_backend.backend_label()
         return self.backend_name()
+
+    def set_cancellation_token(self, token):
+        """Let a background Generate stop between IK samples.
+
+        ``token`` needs ``raise_if_cancelled()``; pass ``None`` to clear it.
+        The compiled C++ backend has no cooperative cancellation.
+        """
+        for backend in (self.backend, self.grouped_fallback_backend):
+            if isinstance(backend, PythonTrajectoryBackend):
+                backend.cancellation_token = token
 
     def solve_trajectory(self, trajectory):
         if getattr(trajectory, "samples", None) is not None and self.using_cpp_backend:
