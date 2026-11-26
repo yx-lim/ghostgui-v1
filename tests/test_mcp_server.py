@@ -223,6 +223,50 @@ class MCPTransportTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+
+class BlockingRenderer(StubRenderer):
+    """Blocks inside render until the test releases it."""
+
+    def __init__(self):
+        import threading
+        self.entered = threading.Event()
+        self.release = threading.Event()
+        self.released_by_test = None
+
+    def render(self, model, samples, views, width, height):
+        self.entered.set()
+        self.released_by_test = self.release.wait(timeout=5)
+        return super().render(model, samples, views, width, height)
+
+
+@unittest.skipUnless(MCP_AVAILABLE, 'MCP extra is not installed')
+class ResponsiveEventLoopTests(unittest.IsolatedAsyncioTestCase):
+    async def test_long_tool_call_does_not_block_pings(self):
+        # Regression: call_tool ran dispatch() on the event loop, so a long
+        # generation or render stopped the server answering pings/cancels.
+        from mcp.shared.memory import create_connected_server_and_client_session
+        from application.mcp_server import create_server
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(io.StringIO()):
+            workspace = HeadlessWorkspace(directory, approval='auto_accept')
+            renderer = BlockingRenderer()
+            server = create_server(workspace, renderer=renderer)
+            async with create_connected_server_and_client_session(server) as session:
+                created = await session.call_tool('new_project', {'name': 'motion', 'duration_s': 1.0})
+                self.assertFalse(created.isError, created)
+                render = asyncio.create_task(
+                    session.call_tool('render_views', {'times_s': [0, 0.5]}))
+                for _ in range(300):
+                    if renderer.entered.is_set():
+                        break
+                    await asyncio.sleep(0.01)
+                self.assertTrue(renderer.entered.is_set())
+                await asyncio.wait_for(session.send_ping(), timeout=2)
+                renderer.release.set()
+                result = await asyncio.wait_for(render, timeout=10)
+        self.assertFalse(result.isError, result)
+        self.assertTrue(renderer.released_by_test)
+
+
 if __name__ == '__main__' and '--serve-stub' in sys.argv:
     from application.mcp_server import create_server, serve
     with redirect_stdout(sys.stderr):

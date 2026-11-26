@@ -59,6 +59,19 @@ def create_server(workspace=None, *, renderer=None, bridge_client=None):
         except Exception as error:
             return ToolOutcome(False, {'ok': False, 'code': 'bridge_disconnected', 'message': str(error)[:2000], 'revision': None}, is_error=True)
 
+    def locked_dispatch(name, arguments):
+        with lock, redirect_stdout(sys.stderr):
+            return dispatch(name, arguments)
+
+    async def dispatch_off_loop(name, arguments):
+        # Generation (up to 10,001 IK samples), rendering and GUI bridge calls
+        # can take seconds. Run them in a worker thread so the event loop keeps
+        # answering pings and cancellations; the lock still serializes calls.
+        # The stdio transport writes through the stdout it captured at
+        # startup, so redirecting sys.stdout here cannot corrupt the protocol.
+        import anyio
+        return await anyio.to_thread.run_sync(locked_dispatch, name, arguments)
+
     @server.list_tools()
     async def list_tools():
         tools = []
@@ -98,8 +111,7 @@ def create_server(workspace=None, *, renderer=None, bridge_client=None):
                                           'message': 'This action needs the user\'s confirmation and was not run',
                                           'revision': None}, is_error=True)
         else:
-            with lock, redirect_stdout(sys.stderr):
-                outcome = dispatch(name, arguments)
+            outcome = await dispatch_off_loop(name, arguments)
         content = [types.TextContent(type='text', text=json.dumps(outcome.payload, allow_nan=False))]
         content.extend(types.ImageContent(type='image', data=base64.b64encode(image.data).decode('ascii'),
                                          mimeType=image.mime_type) for image in outcome.images)
@@ -123,11 +135,10 @@ def create_server(workspace=None, *, renderer=None, bridge_client=None):
             raise ValueError('unknown GhostGUI resource')
         if uri == 'ghostgui://terminology':
             return [ReadResourceContents(TERMINOLOGY, 'text/plain')]
-        with lock, redirect_stdout(sys.stderr):
-            if uri == 'ghostgui://robot':
-                payload = dispatch('get_robot_summary', {}).payload
-            else:
-                payload = {**info, **dispatch('get_status', {}).payload}
+        if uri == 'ghostgui://robot':
+            payload = (await dispatch_off_loop('get_robot_summary', {})).payload
+        else:
+            payload = {**info, **(await dispatch_off_loop('get_status', {})).payload}
         return [ReadResourceContents(json.dumps(payload), 'application/json')]
 
     @server.list_prompts()

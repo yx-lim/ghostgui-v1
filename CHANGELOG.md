@@ -87,6 +87,8 @@ in this repository.
 
 ### Fixed
 
+- The MCP server keeps answering pings and cancellations while a long tool
+  call (generation, rendering, GUI bridge) runs.
 - `delete_keyframes` removes the Keyframes as well as the pose when the
   committed time differs from the requested one below qpos precision.
 - URDF-derived models (Go2, H2, Z1) keep stable geom names and collision
