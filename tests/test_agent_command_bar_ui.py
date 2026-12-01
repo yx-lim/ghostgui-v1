@@ -1,5 +1,6 @@
 """M2: offscreen command bar runs with a scripted provider (no network)."""
 import asyncio
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -281,7 +282,10 @@ class CommandBarTests(unittest.TestCase):
 
     def test_key_in_prompt_is_blocked_and_canary_never_written(self):
         self.bar.session_key = SecretStr(CANARY)
-        self.assertIsNotNone(self.bar._default_provider())
+        if importlib.util.find_spec("anthropic") is not None:
+            # Only with the `ai` extra: a real provider is buildable, so the
+            # block below is the prompt check, not a missing SDK.
+            self.assertIsNotNone(self.bar._default_provider())
         self.bar.prompt.setText(f"my key is {CANARY}")
         self.bar.submit()
         self.assertEqual(self.controller.provider, None)  # nothing was started
