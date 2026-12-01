@@ -86,3 +86,7 @@ MUJOCO_LOG.TXT
 /review/
 /plots/
 /docs/implementation_plan.md
+
+# iCloud Drive conflict copies ("name 2.py", "folder 2/")
+* [0-9].*
+* [0-9]
