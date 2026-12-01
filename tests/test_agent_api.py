@@ -316,6 +316,41 @@ class AgentAPIContractTests(unittest.TestCase):
         self.assertNotIn(0.3, document.qpos_timeline.times())
         self.assertTrue(self.call("validate_motion")["valid"])
 
+    def test_delete_keyframes_with_no_match_is_a_no_op(self):
+        # Regression: deleting a time with no Keyframe cleared the selection,
+        # which reported changed=True and bumped the revision; with no
+        # candidate it also opened an empty candidate cycle.
+        self.author()
+        self.call("commit_keyframe", {"time_s": 0.3})
+        revision = self.call("get_status")["revision"]
+        result = self.call("delete_keyframes", {"times": [0.555]})
+        self.assertFalse(result["changed"])
+        self.assertEqual(result["deleted"], 0)
+        self.assertEqual(self.call("get_status")["revision"], revision)
+        self.assertIn(0.3, self.workspace.document().qpos_timeline.times())
+
+        self.call("discard_candidate")
+        self.assertIsNone(self.workspace.candidate())
+        self.assertFalse(self.call("delete_keyframes", {"times": [0.555]})["changed"])
+        self.assertIsNone(self.workspace.candidate())
+
+    def test_no_op_mutation_keeps_generated_motion_and_validation(self):
+        # Regression: any mutating tool, even one that changed nothing,
+        # dropped the generated trajectory and validation, so Accept then
+        # demanded a fresh Generate and Validate.
+        self.author()
+        self.call("commit_keyframe", {"time_s": 0.3})
+        self.call("generate_trajectory", {"dt": 0.02})
+        self.call("validate_motion")
+        undo_points = len(self.workspace.checkpoints.entries)
+
+        result = self.runtime.call("delete_keyframes", {"times": [0.555]})
+        self.assertTrue(result.ok, result.payload)
+        self.assertNotIn("checkpoint_id", result.payload)
+        self.assertTrue(self.call("get_status")["generated"])
+        self.assertEqual(len(self.workspace.checkpoints.entries), undo_points)
+        self.assertEqual(self.call("accept_candidate")["status"], "accepted")
+
     def test_incompatible_model_export_and_existing_file_leave_outputs_untouched(self):
         self.call("load_model", {"model_key": "go2"})
         self.call("new_project", {"name": "quadruped", "model_key": "go2"})

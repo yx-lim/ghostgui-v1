@@ -103,9 +103,18 @@ def _repeat(ctx, start_s, end_s, additional_copies, ping_pong=False):
 
 def _delete(ctx, times):
     w = ctx.workspace
-    candidate = detached_document(w.candidate(create=True).working_document)
     # Match Keyframes and qpos states by the same rounded timeline key.
     selected = {RobotStateTimeline.time_key(time) for time in times}
+    current = w.document()
+    deleted = sum(
+        1 for frame in current.trajectory.frames
+        if RobotStateTimeline.time_key(frame.time) in selected
+    ) + sum(1 for time in current.qpos_timeline.times() if time in selected)
+    if deleted == 0:
+        # Nothing at those times: don't clear the selection, bump the
+        # revision or open a candidate cycle for a no-op.
+        return {"changed": False, "deleted": 0}
+    candidate = detached_document(w.candidate(create=True).working_document)
     frames = [
         frame for frame in candidate.trajectory.frames
         if RobotStateTimeline.time_key(frame.time) not in selected
@@ -116,7 +125,7 @@ def _delete(ctx, times):
     for time in selected:
         candidate.qpos_timeline.delete_state(time)
     candidate.active_index = -1
-    return w.apply_document(candidate, "delete_keyframes")
+    return {**w.apply_document(candidate, "delete_keyframes"), "deleted": deleted}
 
 
 def _scale(ctx, start_s, end_s, scale):

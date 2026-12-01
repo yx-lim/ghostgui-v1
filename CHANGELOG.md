@@ -100,6 +100,10 @@ in this repository.
 
 ### Fixed
 
+- Agent and command bar edits that change nothing (for example deleting a time
+  with no Keyframe) no longer discard the generated trajectory and validation,
+  add an Undo entry or open a candidate; `delete_keyframes` reports how many
+  entries it removed.
 - A GUI-attached tool call that was already running when its 15 s start
   timeout expired now reports its real result instead of a failure.
 - Disabled Motion Assistant Send and Accept buttons no longer keep the accent

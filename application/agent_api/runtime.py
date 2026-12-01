@@ -79,6 +79,14 @@ class ToolRuntime:
                 result = self.catalog.registry.execute(name, arguments)
                 if checkpoint is not None:
                     self._check_cancel()
+                if mutation and isinstance(result, dict) and result.get("changed") is False:
+                    # A no-op keeps the generated motion, validation and
+                    # undo history, and does not open a candidate cycle.
+                    mutation = False
+                    if previous_session is None:
+                        session = self.workspace.candidate()
+                        if session is not None and not session.has_changes:
+                            self.workspace._session = None
                 if mutation:
                     session = self.workspace.candidate()
                     after_values = self.workspace.entity_values(session.working_document)
